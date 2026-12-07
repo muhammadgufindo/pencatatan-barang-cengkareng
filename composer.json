@@ -48,7 +48,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@php artisan serve --host=0.0.0.0"
+            "@php artisan serve --host=0.0.0.0 --no-reload"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",

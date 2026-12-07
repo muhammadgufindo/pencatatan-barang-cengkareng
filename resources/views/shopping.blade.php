@@ -17,8 +17,9 @@
             @endphp
             @include('partials.item-li', [
                 'sub' => 'Sisa '.$item->stock.' · '.($days === null ? 'belum ada pemakaian' : ($days === 0 ? 'habis hari ini' : 'habis ±'.$days.' hari')),
-                'right' => '<span class="v"><b>+'.$item->restockSuggestion().'</b><small>'.e($item->unit).'</small></span>',
+                'right' => '<span class="v"><small>beli</small><b>'.$item->restockSuggestion().'</b><small>'.e($item->unit).'</small></span>',
             ])
+            <a href="{{ route('movements.create', ['jenis' => 'masuk', 'barang' => $item->code, 'qty' => $item->restockSuggestion()]) }}" class="buy-done">@include('partials.icon', ['name' => 'in', 'size' => 16]) Sudah dibeli? Catat masuk</a>
         @endforeach
     </div>
 
@@ -28,6 +29,5 @@
         <button class="btn" data-copy="share-text">@include('partials.icon', ['name' => 'copy', 'size' => 18]) Salin</button>
         <button class="btn" onclick="window.print()">@include('partials.icon', ['name' => 'printer', 'size' => 18]) Cetak</button>
     </div>
-    <p class="small muted center">Sudah dibeli? Buka <a href="{{ route('movements.create', ['jenis' => 'masuk']) }}" style="text-decoration:underline">Mutasi → Masuk</a>.</p>
 @endif
 @endsection

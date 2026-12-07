@@ -5,12 +5,17 @@
 @extends('layouts.app', [
     'title' => $creating ? ($variantOf ? 'Varian baru' : 'Barang baru') : 'Ubah barang',
     'back' => $creating ? ($variantOf ? route('items.show', $variantOf) : route('items.index')) : route('items.show', $item),
+    'formPage' => true,
 ])
 
 @section('content')
 <form method="post" action="{{ $creating ? route('items.store') : route('items.update', $item) }}" enctype="multipart/form-data" class="stack" style="gap:18px">
     @csrf
     @unless ($creating) @method('put') @endunless
+
+    @unless ($creating)
+        <div class="banner info">@include('partials.icon', ['name' => 'mutasi', 'size' => 20])<span>Jumlah, ruangan & kondisi diubah lewat <b>Mutasi</b> supaya riwayatnya tercatat.</span></div>
+    @endunless
 
     @if ($variantOf)
         <div class="banner info">@include('partials.icon', ['name' => 'layers', 'size' => 20])<span>Salinan dari {{ $variantOf->fullName() }}</span></div>
@@ -26,9 +31,19 @@
     @error('photo') <span class="error">{{ $message }}</span> @enderror
 
     <div class="field">
+        <span class="lbl">Barang ini…</span>
+        <div class="segmented">
+            @foreach ($types as $type)
+                <label><input type="radio" name="type" value="{{ $type->value }}" data-type-toggle @checked(old('type', $item->type?->value) === $type->value)>{{ $type === \App\Enums\ItemType::Aset ? 'Dipakai terus (aset)' : 'Habis dipakai' }}</label>
+            @endforeach
+        </div>
+    </div>
+
+
+    <div class="field">
         <label for="name">Nama</label>
         <div class="suggest-wrap">
-            <input class="input @error('name') invalid @enderror" id="name" name="name" value="{{ old('name', $item->name) }}" placeholder="Kursi roda" autocomplete="off" required maxlength="120" enterkeyhint="next" data-suggest="{{ route('items.suggest') }}" @if($item->exists) data-except="{{ $item->id }}" @endif>
+            <input class="input @error('name') invalid @enderror" id="name" name="name" value="{{ old('name', $item->name) }}" placeholder="mis. Kursi roda, Tisu gulung" autocomplete="off" required maxlength="120" enterkeyhint="next" data-suggest="{{ route('items.suggest') }}" @if($item->exists) data-except="{{ $item->id }}" @endif>
             <div class="suggest" hidden role="listbox"></div>
         </div>
         @error('name') <span class="error">{{ $message }}</span> @enderror
@@ -37,28 +52,19 @@
     <div class="grid-2">
         <div class="field">
             <label for="size">Ukuran <span class="opt">· opsional</span></label>
-            <input class="input" id="size" name="size" value="{{ old('size', $item->size) }}" placeholder="M" maxlength="40">
+            <input class="input" id="size" name="size" value="{{ old('size', $item->size) }}" placeholder="mis. M, 1 L" maxlength="40">
         </div>
         <div class="field">
             <label for="brand_model">Merek <span class="opt">· opsional</span></label>
-            <input class="input" id="brand_model" name="brand_model" value="{{ old('brand_model', $item->brand_model) }}" placeholder="GEA" maxlength="80">
+            <input class="input" id="brand_model" name="brand_model" value="{{ old('brand_model', $item->brand_model) }}" placeholder="mis. GEA" maxlength="80">
         </div>
     </div>
 
     <div class="field">
         <label for="barcode">Barcode kemasan <span class="opt">· opsional</span></label>
         <div class="row">
-            <input class="input grow code" id="barcode" name="barcode" value="{{ old('barcode', $item->barcode) }}" placeholder="Scan atau ketik" maxlength="64" inputmode="numeric" style="font-size:16px">
+            <input class="input grow code" id="barcode" name="barcode" value="{{ old('barcode', $item->barcode) }}" placeholder="Scan atau ketik angka di bungkus" maxlength="64" inputmode="numeric" style="font-size:16px">
             <button type="button" class="circle-btn dark" style="width:54px;height:54px" data-open="sheet-barcode" aria-label="Scan barcode">@include('partials.icon', ['name' => 'scan', 'size' => 22])</button>
-        </div>
-    </div>
-
-    <div class="field">
-        <span class="lbl">Jenis</span>
-        <div class="segmented">
-            @foreach ($types as $type)
-                <label><input type="radio" name="type" value="{{ $type->value }}" data-type-toggle @checked(old('type', $item->type?->value) === $type->value)>{{ $type === \App\Enums\ItemType::Aset ? 'Aset' : 'Habis pakai' }}</label>
-            @endforeach
         </div>
     </div>
 
@@ -143,8 +149,10 @@
 
     <div class="sticky-submit">
         @if ($creating)
-            <button class="btn dark block" type="submit">Simpan</button>
-            <button class="btn block" type="submit" name="again" value="1">@include('partials.icon', ['name' => 'camera', 'size' => 18]) Simpan & foto lagi</button>
+            <div class="btn-row">
+                <button class="btn" type="submit" name="again" value="1">Simpan & foto lagi</button>
+                <button class="btn dark" type="submit">Simpan</button>
+            </div>
         @else
             <button class="btn dark block" type="submit">Simpan</button>
         @endif

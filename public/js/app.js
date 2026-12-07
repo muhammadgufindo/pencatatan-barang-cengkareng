@@ -552,7 +552,7 @@
 
     const start = async () => {
       if (!canLive) {
-        liveBtn.hidden = true;
+        noLive();
         say('Ketuk "Foto label" lalu potret QR atau barcode-nya.');
         return;
       }
@@ -579,9 +579,16 @@
         requestAnimationFrame(tick);
       } catch {
         stop();
+        noLive();
         say('Kamera tidak bisa dibuka. Pakai "Foto label" atau ketik kodenya.');
       }
     };
+    // Kamera live tidak tersedia: kecilkan kotak hitam, jadikan "Foto label" tombol utama.
+    function noLive() {
+      root.classList.add('no-live');
+      liveBtn.classList.remove('dark');
+      photo.closest('.btn').classList.add('dark');
+    }
 
     liveBtn.addEventListener('click', start);
     photo.addEventListener('change', async () => {
@@ -598,7 +605,7 @@
         say('Foto tidak bisa dibaca. Coba lagi atau ketik kodenya.');
       }
     });
-    if (!canLive) liveBtn.hidden = true;
+    if (!canLive) { liveBtn.hidden = true; noLive(); }
 
     return { start, stop };
   }
@@ -639,6 +646,79 @@
     });
     new MutationObserver(() => (dialog.open ? scanner.start() : scanner.stop()))
       .observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  });
+
+  /* ---------- Notifikasi real-time (SSE) + bunyi ---------- */
+  let audioCtx;
+  // Browser baru mengizinkan suara setelah ada sentuhan/klik pertama.
+  const unlockAudio = () => {
+    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  };
+  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockAudio, { once: true, capture: true }));
+
+  // "Ding-dong" dua nada dari Web Audio, tanpa file suara.
+  function chime(urgent) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const notes = urgent ? [880, 660, 880] : [784, 1047];
+    notes.forEach((f, i) => {
+      const t = audioCtx.currentTime + i * 0.18;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.28, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    });
+  }
+
+  function notify(alert) {
+    let stack = $('.notify-stack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.className = 'notify-stack';
+      stack.setAttribute('role', 'status');
+      document.body.append(stack);
+    }
+    const el = document.createElement('a');
+    el.className = `notify ${alert.tone}`;
+    el.href = alert.url;
+    el.innerHTML = '<b></b><span></span><button type="button" aria-label="Tutup">×</button>';
+    el.querySelector('b').textContent = alert.title;
+    el.querySelector('span').textContent = alert.body;
+    el.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); el.remove(); });
+    stack.prepend(el);
+    setTimeout(() => el.remove(), 12000);
+    chime(alert.tone === 'bad');
+    navigator.vibrate?.(alert.tone === 'bad' ? [120, 80, 120] : 90);
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      const n = new Notification(alert.title, { body: alert.body, icon: '/icon-192.png', tag: 'stok-' + alert.id });
+      n.onclick = () => { window.focus(); location.href = alert.url; };
+    }
+  }
+
+  if (document.body.dataset.notify && 'EventSource' in window) {
+    const url = `${document.body.dataset.notify}?since=${document.body.dataset.notifySince}`;
+    const source = new EventSource(url);
+    source.addEventListener('stok', (e) => notify(JSON.parse(e.data)));
+    window.addEventListener('pagehide', () => source.close());
+  }
+
+  // Tombol di menu Lainnya: izinkan notifikasi sistem & tes bunyi.
+  $('#notify-enable')?.addEventListener('click', async (e) => {
+    unlockAudio();
+    const status = $('#notify-status');
+    if (!('Notification' in window)) { status.textContent = 'Browser ini tidak mendukung notifikasi sistem. Bunyi tetap aktif.'; }
+    else {
+      const p = await Notification.requestPermission();
+      status.textContent = p === 'granted' ? 'Notifikasi aktif.' : 'Notifikasi diblokir browser. Bunyi tetap aktif selama aplikasi terbuka.';
+    }
+    notify({ id: 0, title: 'Tes notifikasi', body: 'Begini bunyinya saat stok habis atau menipis.', tone: 'bad', url: '#' });
+    e.target.blur();
   });
 
   /* ---------- PWA: bisa "Tambahkan ke layar utama" ---------- */

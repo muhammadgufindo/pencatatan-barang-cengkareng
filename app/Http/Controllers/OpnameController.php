@@ -39,9 +39,11 @@ class OpnameController extends Controller
                     continue;
                 }
                 $sameCondition = $item->condition->value === $row['condition'];
-                if ((int) $row['qty'] !== $item->stock || ! $sameCondition) {
-                    $diff++;
+                // Yang sesuai tidak dicatat satu per satu (tanggal cek ruangan sudah mewakili).
+                if ((int) $row['qty'] === $item->stock && $sameCondition) {
+                    continue;
                 }
+                $diff++;
                 $item->record(MovementType::Opname, $request->user(), [
                     'qty' => (int) $row['qty'],
                     'condition' => $sameCondition ? null : $row['condition'],

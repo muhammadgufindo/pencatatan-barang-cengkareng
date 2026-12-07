@@ -3,7 +3,9 @@
 > **Foto barangnya, beres catatannya.**
 > Pengganti alur lama *foto → Google Drive → ketik ulang di spreadsheet*: cukup satu aplikasi di HP.
 
-Dibuat untuk tes "Pembuatan App dengan AI" RSUD. Stack: **Laravel 13 · PHP 8.3 · MySQL 8**.
+Dibuat untuk tes "Pembuatan App dengan AI" RSUD Cengkareng. Stack: **Laravel 13 · PHP 8.3 · MySQL 8**.
+
+**Demo online: https://jepret.anaverse.biz.id** — tekan "Coba sebagai Petugas". Data demo kembali ke kondisi awal setiap hari pukul 00.05 WIB.
 Tanpa npm, tanpa Vite, tanpa CDN: CSS & JS ditulis tangan, font di-host sendiri. Jadi aplikasi tetap jalan di jaringan internal RS yang tidak punya internet.
 
 ---
@@ -13,13 +15,15 @@ Tanpa npm, tanpa Vite, tanpa CDN: CSS & JS ditulis tangan, font di-host sendiri.
 Butuh: **PHP 8.3+**, **Composer**, dan **MySQL 8** (atau MariaDB). Tidak perlu Node/npm.
 
 ```bash
-git clone https://github.com/muhammadgufindo/inventaris-rt.git
-cd inventaris-rt
+git clone https://github.com/muhammadgufindo/pencatatan-barang-cengkareng.git
+cd pencatatan-barang-cengkareng
 cp .env.example .env          # sesuaikan DB_USERNAME / DB_PASSWORD
 mysql -uroot -p -e "CREATE DATABASE inventaris_rt"
 composer setup                # install + key + migrate:fresh --seed (data demo)
-php artisan serve --host=0.0.0.0
+php artisan serve --host=0.0.0.0 --no-reload   # atau: composer dev
 ```
+
+`--no-reload` membuat server memakai beberapa worker (`PHP_CLI_SERVER_WORKERS`), dibutuhkan karena notifikasi real-time (SSE) memakai koneksi yang terus terbuka.
 
 Buka **http://localhost:8000**, lalu tekan **"Coba sebagai Petugas"**.
 
@@ -30,7 +34,7 @@ Ingin mencoba dari HP? Sambungkan HP ke Wi-Fi yang sama, lalu buka `http://IP-LA
 | Peran | Email | Sandi | Bisa |
 |---|---|---|---|
 | Petugas | `petugas@rt.test` | `password` | catat, ambil/masukkan stok, pinjam, cek ruangan |
-| Kepala RT (admin) | `admin@rt.test` | `password` | + hapus barang, kelola ruangan/kategori/petugas |
+| Kepala Bagian (admin) | `admin@rt.test` | `password` | + hapus barang, kelola ruangan/kategori/petugas |
 
 Di halaman masuk ada tombol **"Coba sebagai …"**, jadi tidak perlu mengetik, dan di menu *Lainnya* ada tombol ganti peran. Keduanya dimatikan dengan `APP_DEMO=false`.
 
@@ -105,4 +109,17 @@ public/js/app.js      kompres foto, kamera 1-tap, stepper, bottom sheet, live se
 database/seeders/     data demo RS dengan riwayat ±5 bulan
 ```
 
-Dependensi tambahan hanya satu: `bacon/bacon-qr-code` untuk membuat QR SVG di server.
+Dependensi tambahan hanya dua: `bacon/bacon-qr-code` (QR SVG di server) dan ZXing (`public/js/vendor/zxing.min.js`, Apache-2.0) yang hanya dimuat bila browser tidak punya pembaca barcode bawaan.
+
+## 🚢 Deploy & CI/CD
+
+```
+push ke main → GitHub Actions: Pint + test (SQLite & MySQL 8.4) → build image → ghcr.io
+             → server (anaverse-1, di balik Tailscale) menarik image tiap menit via deploy/cd-agent.py
+             → docker compose up --wait → health check /up → rollback otomatis bila gagal
+publik: Cloudflare Tunnel → 127.0.0.1:8390
+```
+
+- `Dockerfile`: FrankenPHP (web server + PHP 8.3 dalam satu proses).
+- `deploy/compose.production.yaml`: app dibatasi 256 MB, MySQL 8.4 di-tuning hemat dan dibatasi 384 MB. Pemakaian nyata ±40 MB dan ±140 MB. Jaringan terisolasi, port hanya di 127.0.0.1.
+- Menjalankan di laptop **tidak perlu Docker** (lihat bagian atas).

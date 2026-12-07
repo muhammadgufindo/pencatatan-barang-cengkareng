@@ -9,7 +9,7 @@
 <body style="background:#fff">
 <div class="print-bar">
     <a href="{{ route('items.show', $item) }}" class="circle-btn" style="background:var(--sunken)" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 20) !!}</a>
-    <form method="get" class="grow"><input type="month" name="bulan" class="input" style="min-height:44px;padding:8px 14px;background:var(--sunken)" value="{{ $month->format('Y-m') }}" max="{{ now()->format('Y-m') }}" onchange="this.form.submit()" aria-label="Bulan"></form>
+    <form method="get" class="grow">@include('partials.month-select', ['value' => $month->format('Y-m'), 'attrs' => 'style="min-height:44px;padding:8px 40px 8px 14px;background-color:var(--sunken)"'])</form>
     <button class="btn sm dark" onclick="window.print()">{!! \App\Support\Icon::svg('printer', 16) !!} Cetak</button>
 </div>
 
@@ -27,7 +27,7 @@
         </dl>
     </header>
 
-    <table>
+    <div class="table-scroll"><table>
         <thead>
             <tr><th>Tanggal</th><th>Uraian</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Sisa</th><th>Petugas</th></tr>
         </thead>
@@ -49,11 +49,11 @@
         <tfoot>
             <tr><td colspan="2">Jumlah · saldo akhir</td><td class="n">{{ $rows->sum('in') }}</td><td class="n">{{ $rows->sum('out') }}</td><td class="n">{{ $closing }}</td><td></td></tr>
         </tfoot>
-    </table>
+    </table></div>
 
     <div class="signs">
-        <div>Petugas<span></span></div>
-        <div>Mengetahui,<br>Kepala Bagian Rumah Tangga<span></span></div>
+        <div><div>Dibuat oleh,<br>Petugas</div><span></span><small>( nama &amp; NIP )</small></div>
+        <div><div>Mengetahui,<br>Kepala Bagian Rumah Tangga</div><span></span><small>( nama &amp; NIP )</small></div>
     </div>
 </main>
 </body>

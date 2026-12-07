@@ -182,11 +182,11 @@ class InventoryTest extends TestCase
         $item->record(MovementType::Keluar, $this->petugas, ['qty' => 1, 'to_location_id' => $this->igd->id]);
         $this->actingAs($this->petugas);
 
-        $this->get(route('reports.index'))->assertOk()->assertSee('Per ruangan')->assertSee('IGD');
+        $this->get(route('reports.index'))->assertOk()->assertSee('Pemakaian per ruangan')->assertSee('IGD');
         $this->get(route('reports.items'))->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $this->get(route('reports.movements'))->assertOk();
         $this->get(route('labels.sheet'))->assertOk()->assertSee('<svg', false);
-        $this->get(route('shopping'))->assertOk()->assertSee('Tisu gulung')->assertSee('+7');
+        $this->get(route('shopping'))->assertOk()->assertSee('Tisu gulung')->assertSeeInOrder(['beli', '7'], false);
     }
 
     public function test_scan_accepts_url_code_or_number(): void
@@ -252,7 +252,7 @@ class InventoryTest extends TestCase
         $this->assertSame(22, $item->restockSuggestion()); // 3/hari × 14 hari = 42 − 20
 
         $this->actingAs($this->petugas)->get(route('shopping'))
-            ->assertOk()->assertSee('Galon air')->assertSee('habis ±6 hari')->assertSee('+22')->assertSee('Rp 462.000');
+            ->assertOk()->assertSee('Galon air')->assertSee('habis ±6 hari')->assertSeeInOrder(['beli', '22'], false)->assertSee('Rp 462.000');
     }
 
     public function test_purchase_price_updates_value_and_report(): void

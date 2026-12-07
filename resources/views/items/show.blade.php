@@ -51,7 +51,7 @@
 @endif
 
 <section>
-    <div class="sec"><h2>Stok & mutasi</h2><a href="{{ route('movements.index', ['barang' => $item->code]) }}">Riwayat</a></div>
+    <div class="sec"><h2>Stok & mutasi</h2></div>
 <div class="card">
     <div class="qty-card">
         <div>
@@ -82,19 +82,18 @@
     </div>
     <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
         <button data-open="sheet-pindah"><span class="ic">@include('partials.icon', ['name' => 'truck'])</span>Pindah</button>
-        @if ($item->isOnLoan())
-            <button data-open="sheet-kembali"><span class="ic">@include('partials.icon', ['name' => 'return'])</span>Kembali</button>
-        @else
+        {{-- Pinjam hanya untuk aset; saat dipinjam, tombol Kembali ada di banner atas. --}}
+        @if (! $item->isConsumable() && ! $item->isOnLoan())
             <button data-open="sheet-pinjam"><span class="ic">@include('partials.icon', ['name' => 'loan'])</span>Pinjamkan</button>
         @endif
         <button data-open="sheet-kondisi"><span class="ic">@include('partials.icon', ['name' => 'wrench'])</span>Kondisi</button>
-        <button data-open="sheet-koreksi"><span class="ic">@include('partials.icon', ['name' => 'edit'])</span>Koreksi</button>
+        <button data-open="sheet-koreksi"><span class="ic">@include('partials.icon', ['name' => 'adjust'])</span>Koreksi jumlah</button>
     </div>
 </div>
 </section>
 
 <section>
-    <div class="sec"><h2>Data barang</h2><a href="{{ route('items.edit', $item) }}">Ubah</a></div>
+    <div class="sec"><h2>Data barang</h2></div>
     <div class="card">
         <div class="label-card">
             {!! str_replace('<svg ', '<svg class="qr" ', \App\Support\Qr::svg(route('items.show', $item), 224)) !!}
@@ -126,7 +125,7 @@
 @endif
 
 <section>
-    <div class="sec"><h2>Jejak lokasi</h2><span>{{ $journey->count() }}×</span></div>
+    <div class="sec"><h2>Jejak lokasi</h2><span>{{ max(0, $journey->count() - 1) }} perpindahan</span></div>
     <div class="card">
         <div class="track">
             @foreach ($journey->reverse()->values() as $i => $j)
@@ -174,26 +173,32 @@
         @csrf <input type="hidden" name="type" value="{{ $type }}">
         <div class="sheet-head"><h3>{{ $heading }}</h3>{!! $close !!}</div>
         <div class="field">
-            @include('partials.stepper', ['name' => 'qty', 'id' => 'qty-'.$type, 'value' => old('type') === $type ? old('qty', 1) : 1, 'min' => 1, 'max' => $type === 'keluar' ? $item->stock : null, 'attrs' => 'autofocus aria-label="Jumlah"'])
-            <span class="small muted center">{{ $item->unit }}{{ $type === 'keluar' ? ' · tersedia '.$item->stock : '' }}</span>
+            <label for="qty-{{ $type }}">Jumlah ({{ $item->unit }}){!! $type === 'keluar' ? ' <span class="opt">· tersedia '.$item->stock.'</span>' : '' !!}</label>
+            @include('partials.stepper', ['name' => 'qty', 'id' => 'qty-'.$type, 'value' => old('type') === $type ? old('qty', 1) : 1, 'min' => 1, 'max' => $type === 'keluar' ? $item->stock : null, 'attrs' => 'autofocus'])
             @if (old('type') === $type) @error('qty') <span class="error center">{{ $message }}</span> @enderror @endif
         </div>
         @if ($type === 'masuk')
             <div class="grid-2">
-                <div class="money"><span>Rp</span><input class="input" type="number" inputmode="numeric" min="0" step="1" name="unit_price" value="{{ old('type') === 'masuk' ? old('unit_price') : ($item->unit_price !== null ? (int) $item->unit_price : '') }}" placeholder="Harga/satuan" aria-label="Harga per satuan"></div>
+                <div class="field">
+                    <label for="price-masuk">Harga per {{ $item->unit }} <span class="opt">· opsional</span></label>
+                    <div class="money"><span>Rp</span><input class="input" type="number" inputmode="numeric" min="0" step="1" id="price-masuk" name="unit_price" value="{{ old('type') === 'masuk' ? old('unit_price') : ($item->unit_price !== null ? (int) $item->unit_price : '') }}" placeholder="0"></div>
+                </div>
                 @if ($item->isConsumable())
-                    <input class="input" type="date" name="expires_at" value="{{ old('expires_at') }}" aria-label="Tanggal kedaluwarsa" title="Kedaluwarsa (opsional)">
+                    <div class="field">
+                        <label for="exp-masuk">Kedaluwarsa <span class="opt">· opsional</span></label>
+                        <input class="input" type="date" id="exp-masuk" name="expires_at" value="{{ old('expires_at') }}">
+                    </div>
                 @endif
             </div>
         @endif
         @if ($type === 'keluar')
             <select class="input" name="to_location_id" aria-label="Untuk ruangan">
-                <option value="">Untuk ruangan…</option>
+                <option value="">Untuk ruangan mana? (opsional)</option>
                 @foreach ($locations as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
             </select>
-            <input class="input" name="handler" maxlength="80" placeholder="Diterima oleh" value="{{ old('handler') }}" aria-label="Diterima oleh">
+            <input class="input" name="handler" maxlength="80" placeholder="Diterima oleh (opsional)" value="{{ old('handler') }}" aria-label="Diterima oleh">
         @endif
-        <input class="input" name="note" maxlength="255" placeholder="Catatan" value="{{ old('type') === $type ? old('note') : '' }}" aria-label="Catatan">
+        <input class="input" name="note" maxlength="255" placeholder="Catatan (opsional), mis. nota #123" value="{{ old('type') === $type ? old('note') : '' }}" aria-label="Catatan">
         @include('partials.photo-attach')
         <button class="btn dark block">Simpan</button>
     </form>
@@ -254,7 +259,7 @@
     <div class="sheet-handle"></div>
     <form method="post" action="{{ route('movements.store', $item) }}" class="sheet-body">
         @csrf <input type="hidden" name="type" value="koreksi">
-        <div class="sheet-head"><h3>Koreksi jumlah</h3>{!! $close !!}</div>
+        <div class="sheet-head"><div><h3>Koreksi jumlah</h3><p class="small muted">Untuk salah hitung/salah input. Barang masuk/keluar pakai tombol Masuk/Keluar.</p></div>{!! $close !!}</div>
         <div class="field">
             @include('partials.stepper', ['name' => 'qty', 'id' => 'qty-koreksi', 'value' => old('type') === 'koreksi' ? old('qty', $item->stock) : $item->stock, 'min' => 0, 'attrs' => 'aria-label="Jumlah sebenarnya"'])
             <span class="small muted center">Jumlah sebenarnya · tercatat {{ $item->stock }} {{ $item->unit }}</span>

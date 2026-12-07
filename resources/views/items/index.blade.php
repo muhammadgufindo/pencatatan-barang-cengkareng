@@ -20,11 +20,11 @@
     </div>
     <div class="grid-2">
         <select name="ruangan" class="input" aria-label="Ruangan" style="min-height:46px;padding-top:10px;padding-bottom:10px;border-radius:999px">
-            <option value="">Semua ruangan</option>
+            <option value="">Ruangan</option>
             @foreach ($locations as $l)<option value="{{ $l->id }}" @selected(request('ruangan') == $l->id)>{{ $l->name }}</option>@endforeach
         </select>
         <select name="kategori" class="input" aria-label="Kategori" style="min-height:46px;padding-top:10px;padding-bottom:10px;border-radius:999px">
-            <option value="">Semua kategori</option>
+            <option value="">Kategori</option>
             @foreach ($categories as $c)<option value="{{ $c->id }}" @selected(request('kategori') == $c->id)>{{ $c->name }}</option>@endforeach
         </select>
     </div>

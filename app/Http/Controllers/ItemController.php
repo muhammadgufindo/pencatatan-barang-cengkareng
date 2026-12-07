@@ -140,7 +140,7 @@ class ItemController extends Controller
                 ->with('toast', "{$item->fullName()} tersimpan · {$item->code}");
         }
 
-        return redirect()->route('items.show', $item)->with('toast', 'Tersimpan · {$item->code}');
+        return redirect()->route('items.show', $item)->with('toast', "Tersimpan · {$item->code}");
     }
 
     public function show(Item $item)
@@ -153,7 +153,7 @@ class ItemController extends Controller
             'variants' => $item->variants(),
             'lastCondition' => $item->movements()->where('type', MovementType::Kondisi)->with('user')->first(),
             'journey' => $item->journey(),
-            'movements' => $item->movements()->with(['user', 'fromLocation', 'toLocation'])->limit(30)->get(),
+            'movements' => $item->movements()->with(['user', 'fromLocation', 'toLocation'])->limit(8)->get(),
             'locations' => Location::orderBy('name')->get(),
             'conditions' => Condition::cases(),
         ]);

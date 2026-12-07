@@ -180,14 +180,10 @@ class DatabaseSeeder extends Seeder
 
         // Riwayat cek ruangan.
         $at('-12 days 09:00');
-        foreach ($loc['Poli Anak']->items as $it) {
-            $it->record(MovementType::Opname, $dedi, ['qty' => $it->stock, 'note' => 'Cek ruangan Poli Anak']);
-        }
         $loc['Poli Anak']->update(['last_checked_at' => now()]);
         $at('-4 days 10:30');
-        foreach ($loc['Kantor Administrasi']->items as $it) {
-            $it->record(MovementType::Opname, $agus, ['qty' => $it->name === 'Meja kerja' ? $it->stock - 1 : $it->stock, 'note' => 'Cek ruangan Kantor Administrasi']);
-        }
+        $meja = $loc['Kantor Administrasi']->items->firstWhere('name', 'Meja kerja');
+        $meja?->record(MovementType::Opname, $agus, ['qty' => $meja->stock - 1, 'note' => 'Cek ruangan Kantor Administrasi']);
         $loc['Kantor Administrasi']->update(['last_checked_at' => now()]);
 
         Carbon::setTestNow();

@@ -5,7 +5,8 @@ Inventaris & stok barang Bagian Rumah Tangga (RT), mobile first
 IDENTITAS
   Nama    : Muhammad Gufindo
   Email   : findo@qifmedia.com
-  GitHub  : https://github.com/muhammadgufindo/inventaris-rt
+  GitHub  : https://github.com/muhammadgufindo/pencatatan-barang-cengkareng
+  Demo    : https://jepret.anaverse.biz.id  (tekan "Coba sebagai Petugas")
 
 
 RINGKASAN
@@ -60,12 +61,26 @@ ALUR PENGERJAAN (vibe coding)
          angka besar, timeline pelacakan, teks yang tidak perlu dibuang.
          Tombol tengah navigasi diganti jadi "Scan" (aksi harian paling
          sering); "Barang baru" pindah ke halaman Barang.
+       - Masukan lanjutan saya saat mencoba sendiri, semuanya dikerjakan AI:
+         pisahkan master Barang dan Mutasi; scan harus benar-benar bisa
+         (bukan dummy) termasuk barcode kemasan & cetak label/SKU; status
+         rusak/telat harus jelas konteksnya; infinite scroll; beranda lebih
+         informatif; notifikasi real-time (SSE) + bunyi saat stok habis/menipis;
+         perkiraan habis, koreksi stok, kartu stok, harga & nilai persediaan,
+         kedaluwarsa; deploy Docker + CI/CD + URL publik.
   4. Ide kreatif dari AI yang saya setujui: label QR (bisa di-scan kamera
      HP biasa), daftar belanja otomatis ke WhatsApp, cek ruangan (stock
      opname sederhana), impor dari spreadsheet lama, laporan + ekspor
      Excel, PWA, kompres foto di HP sebelum upload.
   5. Verifikasi oleh AI (bukan sekadar "kodenya jadi"):
-       - 12 feature test PHPUnit, lulus di SQLite, MySQL 8.4, dan MariaDB 11.7.
+       - 20 feature test PHPUnit (142 assertion), lulus di SQLite, MySQL 8.4,
+         dan MariaDB 11.7; juga dijalankan otomatis di GitHub Actions.
+       - Audit alur end-to-end 43 langkah di Chrome (login, barang baru + foto,
+         semua jenis mutasi, scan kamera live & foto, label, kartu stok, cek
+         ruangan, belanja, laporan, impor/ekspor, menu admin, halaman error),
+         dijalankan di server lokal DAN di container produksi.
+       - Reviewer AI independen (tanpa melihat kode) menilai 44 screenshot HP &
+         desktop; 25 temuannya ditindaklanjuti.
        - Smoke test semua halaman lewat HTTP.
        - Uji end-to-end di Chrome (Playwright, viewport HP 390 px): tap
          Jepret → foto masuk form → simpan & lanjut; pencarian live;
@@ -78,6 +93,9 @@ ALUR PENGERJAAN (vibe coding)
 
 
 KEPUTUSAN TEKNIS SINGKAT
+  - Deploy: Docker (FrankenPHP + MySQL 8.4) di server sendiri, CI/CD GitHub
+    Actions → GHCR → agen pull di server dengan rollback otomatis, publik via
+    Cloudflare Tunnel. Menjalankan di laptop tetap tanpa Docker.
   - Tanpa npm/Vite/Tailwind/CDN: CSS dan JS murni, font di-host sendiri.
     Clone, composer install, lalu jalan; tetap berfungsi di jaringan internal
     RS tanpa internet.
@@ -90,5 +108,5 @@ KEPUTUSAN TEKNIS SINGKAT
 
 AKUN DEMO
   Petugas   : petugas@rt.test / password
-  Kepala RT : admin@rt.test   / password
+  Kepala Bagian : admin@rt.test   / password
   (atau tekan tombol "Coba sebagai …" di halaman masuk)

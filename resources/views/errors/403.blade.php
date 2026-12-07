@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => 403, 'icon' => 'alert', 'title' => 'Tidak punya akses', 'text' => 'Halaman ini khusus Kepala Bagian. Minta Kepala Bagian untuk melakukannya, atau masuk dengan akun yang sesuai.'])

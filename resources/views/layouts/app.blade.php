@@ -11,7 +11,7 @@
     <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/app.css?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
-<body data-max-upload="{{ \Illuminate\Http\UploadedFile::getMaxFilesize() }}">
+<body class="{{ ($formPage ?? false) ? 'form-page' : '' }}" data-max-upload="{{ \Illuminate\Http\UploadedFile::getMaxFilesize() }}" @auth data-notify="{{ route('notifications.stream') }}" data-notify-since="{{ (int) \App\Models\Movement::max('id') }}" @endauth>
 <div class="app">
     @unless ($bare ?? false)
         <header class="topbar">
@@ -37,6 +37,7 @@
         $here = request()->route()?->getName() ?? '';
     @endphp
     <nav class="bottom-nav" aria-label="Menu utama">
+        <a href="{{ route('dashboard') }}" class="side-brand"><span class="logo" style="width:36px;height:36px;border-radius:12px">@include('partials.icon', ['name' => 'camera', 'size' => 18])</span><span><b>Jepret</b><small>Bagian Rumah Tangga</small></span></a>
         <ul>
             <li><a href="{{ route('dashboard') }}" @if($here === 'dashboard') aria-current="page" @endif>@include('partials.icon', ['name' => 'home'])Beranda</a></li>
             <li><a href="{{ route('items.index') }}" @if(str_starts_with($here, 'items.')) aria-current="page" @endif>@include('partials.icon', ['name' => 'box'])Barang</a></li>
@@ -47,7 +48,7 @@
                     Scan
                 </a>
             </li>
-            <li><a href="{{ route('movements.index') }}" @if(str_starts_with($here, 'movements.')) aria-current="page" @endif>@include('partials.icon', ['name' => 'loan'])Mutasi</a></li>
+            <li><a href="{{ route('movements.index') }}" @if(str_starts_with($here, 'movements.')) aria-current="page" @endif>@include('partials.icon', ['name' => 'mutasi'])Mutasi</a></li>
             <li><a href="{{ route('more') }}" @if(in_array($here, ['more', 'reports.index', 'shopping', 'users.index', 'locations.index', 'locations.show', 'opname.create'])) aria-current="page" @endif>@include('partials.icon', ['name' => 'grid'])Lainnya</a></li>
         </ul>
     </nav>

@@ -17,7 +17,7 @@ enum MovementType: string
     public function label(): string
     {
         return match ($this) {
-            self::Baru => 'Dicatat',
+            self::Baru => 'Didaftarkan',
             self::Masuk => 'Masuk',
             self::Keluar => 'Keluar',
             self::Pindah => 'Pindah',
@@ -46,7 +46,7 @@ enum MovementType: string
             self::Opname => 'check-list',
             self::Pinjam => 'loan',
             self::Kembali => 'return',
-            self::Koreksi => 'edit',
+            self::Koreksi => 'adjust',
         };
     }
 }

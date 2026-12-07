@@ -7,6 +7,7 @@ use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MovementController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OpnameController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\ReportController;
@@ -44,6 +45,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/label', [LabelController::class, 'sheet'])->name('labels.sheet');
     Route::get('/qr/{item}.svg', [LabelController::class, 'qr'])->name('labels.qr');
     Route::get('/foto/{path}', PhotoController::class)->where('path', '[A-Za-z0-9/_.-]+')->name('photo');
+
+    Route::get('/notifikasi/stream', [NotificationController::class, 'stream'])->name('notifications.stream');
 
     Route::get('/scan', [ScanController::class, 'show'])->name('scan');
     Route::get('/scan/cari', [ScanController::class, 'find'])->name('scan.find');

@@ -10,6 +10,7 @@ use App\Models\Movement;
 use App\Support\PhotoStore;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MovementController extends Controller
 {
@@ -57,6 +58,7 @@ class MovementController extends Controller
             'type' => MovementType::tryFrom($request->string('jenis')->toString()) ?? MovementType::Keluar,
             'types' => self::FORM_TYPES,
             'item' => Item::with(['location', 'category'])->where('code', $request->string('barang')->toString())->first(),
+            'qty' => max(1, $request->integer('qty', 1)),
             'locations' => Location::orderBy('name')->get(),
             'conditions' => Condition::cases(),
         ]);
@@ -93,6 +95,9 @@ class MovementController extends Controller
         abort_unless(in_array($type, self::FORM_TYPES, true), 422);
         if ($type === MovementType::Koreksi && $request->filled('qty') && (int) $request->input('qty') === $item->stock) {
             return null;
+        }
+        if ($type === MovementType::Pinjam && $item->isConsumable()) {
+            throw ValidationException::withMessages(['type' => 'Barang habis pakai tidak dipinjamkan. Pakai "Keluar".']);
         }
         $relocating = in_array($type, [MovementType::Pindah, MovementType::Pinjam], true);
 

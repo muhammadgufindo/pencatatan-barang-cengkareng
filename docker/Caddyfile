@@ -1,0 +1,14 @@
+{
+	frankenphp
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /app/public
+	encode zstd gzip
+	header -Server
+	@static path /css/* /js/* /fonts/* /icon*
+	header @static Cache-Control "public, max-age=604800"
+	php_server
+}

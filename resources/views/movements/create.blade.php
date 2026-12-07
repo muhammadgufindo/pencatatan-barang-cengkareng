@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'Catat mutasi', 'back' => route('movements.index')])
+@extends('layouts.app', ['title' => 'Catat mutasi', 'back' => route('movements.index'), 'formPage' => true])
 
 @php
     use App\Enums\MovementType as T;
@@ -53,7 +53,7 @@
 
     <div class="field" data-for="{{ $for(T::Masuk, T::Keluar, T::Koreksi) }}">
         <label for="qty" data-label-koreksi="Jumlah sebenarnya">Jumlah</label>
-        @include('partials.stepper', ['name' => 'qty', 'value' => old('qty', 1), 'min' => 0])
+        @include('partials.stepper', ['name' => 'qty', 'value' => old('qty', $qty), 'min' => 0])
         @error('qty') <span class="error">{{ $message }}</span> @enderror
     </div>
 
@@ -109,8 +109,10 @@
     </dialog>
 
     <div class="sticky-submit">
-        <button class="btn dark block" type="submit">Simpan</button>
-        <button class="btn block" type="submit" name="again" value="1">Simpan & catat lagi</button>
+        <div class="btn-row">
+            <button class="btn" type="submit" name="again" value="1">Simpan & catat lagi</button>
+            <button class="btn dark" type="submit">Simpan</button>
+        </div>
     </div>
 </form>
 @endsection

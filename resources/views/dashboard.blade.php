@@ -7,8 +7,7 @@
         <div class="small muted">{{ now()->translatedFormat('l, j F') }}</div>
         <h1>Halo, {{ auth()->user()->firstName() }}</h1>
     </div>
-    <a href="{{ route('items.index') }}" class="circle-btn" aria-label="Cari barang">@include('partials.icon', ['name' => 'search', 'size' => 20])</a>
-    <label for="quick-cam" class="circle-btn dark" style="cursor:pointer" aria-label="Barang baru">@include('partials.icon', ['name' => 'plus', 'size' => 20])</label>
+    <label for="quick-cam" class="btn sm dark" style="cursor:pointer">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Barang baru</label>
 </div>
 
 <div class="stats">
@@ -20,10 +19,33 @@
         </span>
         <span class="circle-btn" style="background:#fff;color:#111">@include('partials.icon', ['name' => 'chev', 'size' => 20])</span>
     </a>
-    <a class="stat" href="#dipinjam"><span class="lbl"><i style="background:var(--accent)"></i>Sedang dipinjam</span><span class="num">{{ $stats['loans'] }}</span></a>
-    <a class="stat" href="#perbaikan"><span class="lbl"><i style="background:var(--bad)"></i>Perlu perbaikan</span><span class="num">{{ $stats['repair'] }}</span></a>
-    <a class="stat" href="#menipis"><span class="lbl"><i style="background:var(--warn)"></i>Stok menipis</span><span class="num">{{ $stats['low'] }}</span></a>
-    <a class="stat" href="#kedaluwarsa"><span class="lbl"><i style="background:#b54708"></i>Kedaluwarsa ≤30 hr</span><span class="num">{{ $stats['expiring'] }}</span></a>
+    <div class="stat today">
+        <div class="row between">
+            <span class="lbl"><i></i>Hari ini</span>
+            <a href="{{ route('movements.index') }}" class="small muted">{{ $today['moves'] }} mutasi</a>
+        </div>
+        <div class="today-nums">
+            <div><span class="num">{{ $today['in'] }}</span><span class="tiny muted">unit masuk</span></div>
+            <div><span class="num">{{ $today['out'] }}</span><span class="tiny muted">unit keluar</span></div>
+            <div><span class="num" style="font-size:clamp(15px, 4.4vw, 22px);line-height:1.9;letter-spacing:-.02em">{{ $today['spent'] > 0 ? rupiah($today['spent']) : '—' }}</span><span class="tiny muted">belanja bulan ini</span></div>
+        </div>
+        @php
+            $weekMax = max(1, $week->max(fn ($d) => max($d['in'], $d['out'])));
+        @endphp
+        <div class="week" role="img" aria-label="Barang masuk dan keluar 7 hari terakhir">
+            @foreach ($week as $d)
+                <div class="col" title="{{ $d['label'] }}: masuk {{ $d['in'] }}, keluar {{ $d['out'] }}">
+                    <div class="pair"><i style="height:{{ round($d['in'] / $weekMax * 100) }}%"></i><i class="out" style="height:{{ round($d['out'] / $weekMax * 100) }}%"></i></div>
+                    <span>{{ $d['label'] }}</span>
+                </div>
+            @endforeach
+        </div>
+        <div class="legend"><span><i></i>Masuk</span><span><i class="out"></i>Keluar</span><span class="muted">7 hari terakhir</span></div>
+    </div>
+    <a class="stat" href="#dipinjam"><span class="lbl"><i style="background:var(--accent)"></i>Sedang dipinjam</span><span class="num">{{ $stats['loans'] }}</span><span class="stat-go">Lihat →</span></a>
+    <a class="stat" href="#perbaikan"><span class="lbl"><i style="background:var(--bad)"></i>Perlu perbaikan</span><span class="num">{{ $stats['repair'] }}</span><span class="stat-go">Lihat →</span></a>
+    <a class="stat" href="#menipis"><span class="lbl"><i style="background:var(--warn)"></i>Stok menipis</span><span class="num">{{ $stats['low'] }}</span><span class="stat-go">Lihat →</span></a>
+    <a class="stat" href="#kedaluwarsa"><span class="lbl"><i style="background:#b54708"></i>Kedaluwarsa ≤30 hr</span><span class="num">{{ $stats['expiring'] }}</span><span class="stat-go">Lihat →</span></a>
 </div>
 
 @if ($loans->isNotEmpty())
@@ -97,6 +119,23 @@
                     <span class="s">{{ $room->last_checked_at ? $room->last_checked_at->diffForHumans() : 'Belum pernah' }}</span></span>
                 <span class="btn sm soft">Cek</span>
             </a>
+        @endforeach
+    </div>
+</section>
+@endif
+
+@if ($topWeek->isNotEmpty())
+<section>
+    <div class="sec"><h2>Paling banyak dipakai minggu ini</h2><a href="{{ route('reports.index') }}">Laporan</a></div>
+    <div class="card flush list">
+        @foreach ($topWeek as $i => $row)
+            @if ($row->item)
+                @include('partials.item-li', [
+                    'item' => $row->item->loadMissing('location'),
+                    'sub' => 'Peringkat '.($i + 1).' · sisa '.$row->item->stock.' '.$row->item->unit,
+                    'right' => '<span class="v"><b>'.$row->total.'</b><small>keluar</small></span>',
+                ])
+            @endif
         @endforeach
     </div>
 </section>

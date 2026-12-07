@@ -24,7 +24,7 @@
                 <button class="btn dark block">Coba sebagai Petugas</button>
             </form>
             <form method="post" action="{{ route('login.demo', 'admin') }}" data-busy="Masuk…">@csrf
-                <button class="btn block">Coba sebagai Kepala RT</button>
+                <button class="btn block">Coba sebagai Kepala Bagian</button>
             </form>
         </div>
     @endif

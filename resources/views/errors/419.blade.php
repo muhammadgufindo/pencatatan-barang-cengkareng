@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => 419, 'icon' => 'history', 'title' => 'Sesi kedaluwarsa', 'text' => 'Halaman terlalu lama terbuka. Muat ulang lalu ulangi lagi — data yang belum tersimpan perlu diisi ulang.'])

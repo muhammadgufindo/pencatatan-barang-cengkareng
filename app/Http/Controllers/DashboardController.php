@@ -34,7 +34,40 @@ class DashboardController extends Controller
             ->limit(3)
             ->get();
 
+        // Ringkasan 7 hari terakhir (satu kueri, dikelompokkan per tanggal).
+        $daily = Movement::query()
+            ->whereIn('type', [MovementType::Masuk, MovementType::Keluar])
+            ->where('created_at', '>=', today()->subDays(6))
+            ->selectRaw('DATE(created_at) as d, type, SUM(ABS(qty_change)) as total')
+            ->groupByRaw('DATE(created_at), type')
+            ->get()
+            ->groupBy(fn ($r) => substr((string) $r->d, 0, 10));
+        $week = collect(range(6, 0))->map(function (int $back) use ($daily) {
+            $day = today()->subDays($back);
+            $rows = $daily->get($day->toDateString(), collect());
+
+            return [
+                'label' => $back === 0 ? 'Hari ini' : $day->translatedFormat('D'),
+                'in' => (int) $rows->firstWhere('type', MovementType::Masuk)?->total,
+                'out' => (int) $rows->firstWhere('type', MovementType::Keluar)?->total,
+            ];
+        });
+
+        $topWeek = Movement::query()
+            ->select('item_id', DB::raw('SUM(-qty_change) as total'))
+            ->where('type', MovementType::Keluar)->where('created_at', '>=', today()->subDays(6))
+            ->groupBy('item_id')->orderByDesc('total')->limit(3)
+            ->with('item.category')->get();
+
         return view('dashboard', [
+            'week' => $week,
+            'topWeek' => $topWeek,
+            'today' => [
+                'in' => $week->last()['in'],
+                'out' => $week->last()['out'],
+                'moves' => Movement::where('created_at', '>=', today())->count(),
+                'spent' => (float) Movement::where('type', MovementType::Masuk)->where('created_at', '>=', now()->startOfMonth())->sum(DB::raw('qty_change * COALESCE(unit_price, 0)')),
+            ],
             'greeting' => $greeting,
             'stats' => [
                 'items' => Item::count(),
@@ -50,7 +83,7 @@ class DashboardController extends Controller
             'overdueRooms' => $overdueRooms,
             'loans' => $loans,
             'expiring' => $expiring,
-            'recent' => Movement::with(['item', 'user', 'fromLocation', 'toLocation'])->latest('created_at')->latest('id')->limit(8)->get(),
+            'recent' => Movement::with(['item', 'user', 'fromLocation', 'toLocation'])->latest('created_at')->latest('id')->limit(6)->get(),
         ]);
     }
 }

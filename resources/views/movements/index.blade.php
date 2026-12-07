@@ -1,16 +1,17 @@
 @extends('layouts.app', ['title' => 'Mutasi'])
 
 @section('actions')
-    <a href="{{ route('reports.movements', array_filter(['bulan' => $month])) }}" class="circle-btn" aria-label="Unduh CSV">@include('partials.icon', ['name' => 'download', 'size' => 18])</a>
+    <a href="{{ route('reports.movements', array_filter(['bulan' => $month])) }}" class="btn sm">@include('partials.icon', ['name' => 'excel', 'size' => 16]) Unduh Excel</a>
 @endsection
 
 @section('content')
+<div class="sec" style="margin-top:0"><h2>Catat mutasi</h2></div>
 <div class="card actions">
     @foreach ([
         ['masuk', 'in', 'Masuk'], ['keluar', 'out', 'Keluar'], ['pindah', 'truck', 'Pindah'], ['pinjam', 'loan', 'Pinjam'],
         ['kembali', 'return', 'Kembali'], ['kondisi', 'wrench', 'Kondisi'], ['koreksi', 'edit', 'Koreksi'],
     ] as [$jenis, $icon, $label])
-        <a href="{{ route('movements.create', ['jenis' => $jenis]) }}"><span class="ic {{ $jenis === 'keluar' ? 'dark' : '' }}">@include('partials.icon', ['name' => $icon])</span>{{ $label }}</a>
+        <a href="{{ route('movements.create', ['jenis' => $jenis]) }}"><span class="ic">@include('partials.icon', ['name' => $icon])</span>{{ $label }}</a>
     @endforeach
     <a href="{{ route('locations.index') }}"><span class="ic">@include('partials.icon', ['name' => 'check-list'])</span>Cek ruangan</a>
 </div>
@@ -19,6 +20,7 @@
     <div class="banner info">@include('partials.icon', ['name' => 'box', 'size' => 20])<span class="grow">{{ $itemFilter->fullName() }} · {{ $itemFilter->code }}</span><a href="{{ route('movements.index') }}" class="btn sm">Semua barang</a></div>
 @endif
 
+<div class="sec"><h2>Riwayat mutasi</h2></div>
 <form method="get" class="stack" style="gap:10px">
     @if ($itemFilter) <input type="hidden" name="barang" value="{{ $itemFilter->code }}"> @endif
     <div class="chips">
@@ -28,7 +30,7 @@
         @endforeach
     </div>
     @if ($type) <input type="hidden" name="jenis" value="{{ $type->value }}"> @endif
-    <input type="month" name="bulan" class="input" value="{{ $month }}" aria-label="Bulan" onchange="this.form.submit()">
+    @include('partials.month-select', ['value' => $month, 'all' => true])
 </form>
 
 <div class="card" style="padding:2px 16px 8px">

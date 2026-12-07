@@ -50,7 +50,7 @@ class Movement extends Model
         $unit = $this->item?->unit;
 
         return match ($this->type) {
-            MovementType::Baru => "Dicatat {$this->stock_after} {$unit}",
+            MovementType::Baru => "Didaftarkan · {$this->stock_after} {$unit}",
             MovementType::Masuk => "Masuk {$qty} {$unit}".($this->unit_price ? ' · '.rupiah($this->unit_price).'/'.$unit : ''),
             MovementType::Keluar => "Keluar {$qty} {$unit}".($this->toLocation ? " ke {$this->toLocation->name}" : ''),
             MovementType::Pindah => 'Pindah '.($this->fromLocation?->name ?? '?').' → '.($this->toLocation?->name ?? '?'),

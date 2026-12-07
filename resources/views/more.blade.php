@@ -8,7 +8,7 @@
         <div class="small muted">{{ auth()->user()->role->label() }}</div>
     </div>
     <form method="post" action="{{ route('logout') }}">@csrf
-        <button class="circle-btn" style="background:var(--sunken)" aria-label="Keluar">@include('partials.icon', ['name' => 'logout', 'size' => 18])</button>
+        <button class="btn sm soft">@include('partials.icon', ['name' => 'logout', 'size' => 16]) Keluar akun</button>
     </form>
 </div>
 
@@ -34,18 +34,31 @@
         @endforeach
     </div>
     @can('admin')
-        <form method="post" action="{{ route('categories.store') }}" class="card stack on-white" style="margin-top:12px">
+        <details class="card on-white add-form" style="margin-top:12px" @if($errors->any()) open @endif>
+        <summary class="btn block">@include('partials.icon', ['name' => 'plus', 'size' => 18]) Tambah kategori</summary>
+        <form method="post" action="{{ route('categories.store') }}" class="stack" style="margin-top:12px">
             @csrf
-            <input class="input" name="name" placeholder="Kategori baru" maxlength="60" required aria-label="Nama kategori">
+            <input class="input" name="name" placeholder="Nama kategori, mis. Alat Tulis" maxlength="60" required aria-label="Nama kategori">
+            <span class="small muted">Pilih ikon</span>
             <div class="chips wrap">
                 @foreach (\App\Support\Icon::CATEGORY as $icon)
                     <label class="chip" style="padding:0 12px" aria-label="{{ $icon }}"><input type="radio" name="icon" value="{{ $icon }}" @checked($loop->first)>@include('partials.icon', ['name' => $icon, 'size' => 18])</label>
                 @endforeach
             </div>
             @error('name') <span class="error">{{ $message }}</span> @enderror
-            <button class="btn dark">Tambah</button>
+            <button class="btn dark">Simpan kategori</button>
         </form>
+        </details>
     @endcan
+</section>
+
+<section>
+    <div class="sec"><h2>Notifikasi</h2></div>
+    <div class="card stack">
+        <p class="small muted">Bunyi + pesan saat stok barang habis atau menyentuh batas minimum, dari mutasi siapa pun.</p>
+        <button type="button" class="btn dark block" id="notify-enable">@include('partials.icon', ['name' => 'alert', 'size' => 18]) Aktifkan & tes bunyi</button>
+        <p class="tiny muted center" id="notify-status"></p>
+    </div>
 </section>
 
 @if (config('app.demo'))
@@ -53,7 +66,7 @@
         <div class="sec"><h2>Mode demo</h2></div>
         <form method="post" action="{{ route('login.demo', auth()->user()->isAdmin() ? 'petugas' : 'admin') }}" data-busy="Mengganti…">
             @csrf
-            <button class="btn block">@include('partials.icon', ['name' => 'switch', 'size' => 18]) Ganti ke {{ auth()->user()->isAdmin() ? 'Petugas' : 'Kepala RT' }}</button>
+            <button class="btn block">@include('partials.icon', ['name' => 'switch', 'size' => 18]) Ganti ke {{ auth()->user()->isAdmin() ? 'Petugas' : 'Kepala Bagian' }}</button>
         </form>
     </section>
 @endif

@@ -9,7 +9,7 @@
 <body style="background:#fff">
 <div class="print-bar">
     <a href="{{ $back }}" class="circle-btn" style="background:var(--sunken)" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 20) !!}</a>
-    <span class="grow bold ellipsis">{{ $title }} · {{ $items->count() }} label</span>
+    <span class="grow bold" style="line-height:1.25">{{ $title }}<span class="muted small" style="display:block;font-weight:500">{{ $items->count() }} label · ukuran A4</span></span>
     <button class="btn sm dark" onclick="window.print()">{!! \App\Support\Icon::svg('printer', 16) !!} Cetak</button>
 </div>
 <div class="labels">
