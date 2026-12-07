@@ -121,5 +121,5 @@ publik: Cloudflare Tunnel → 127.0.0.1:8390
 ```
 
 - `Dockerfile`: FrankenPHP (web server + PHP 8.3 dalam satu proses).
-- `deploy/compose.production.yaml`: app dibatasi 256 MB, MySQL 8.4 di-tuning hemat dan dibatasi 384 MB. Pemakaian nyata ±40 MB dan ±140 MB. Jaringan terisolasi, port hanya di 127.0.0.1.
+- `deploy/compose.production.yaml`: app dibatasi 320 MB, MySQL 8.4 di-tuning hemat dan dibatasi 384 MB. Pemakaian nyata ±40 MB dan ±140 MB. Jaringan terisolasi, port hanya di 127.0.0.1.
 - Menjalankan di laptop **tidak perlu Docker** (lihat bagian atas).

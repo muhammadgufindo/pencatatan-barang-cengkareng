@@ -1,5 +1,9 @@
 {
-	frankenphp
+	# Notifikasi SSE menahan satu thread per tab yang terbuka. Default FrankenPHP = 2 × CPU
+	# (container dibatasi 1 CPU → hanya 2 thread), jadi tetapkan jumlah thread secara eksplisit.
+	frankenphp {
+		num_threads 20
+	}
 	admin off
 	auto_https off
 }
