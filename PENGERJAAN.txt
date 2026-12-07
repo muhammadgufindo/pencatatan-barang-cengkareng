@@ -1,0 +1,83 @@
+TES PEMBUATAN APP DENGAN AI — "JEPRET"
+Inventaris & stok barang Bagian Rumah Tangga (RT), mobile first
+=======================================================================
+
+IDENTITAS
+  Nama    : Muhammad Gufindo
+  Email   : findo@qifmedia.com
+  GitHub  : https://github.com/muhammadgufindo/inventaris-rt
+
+
+RINGKASAN
+  Masalah : tim RT memotret barang, menyimpan foto di Google Drive, lalu
+            mengetik ulang datanya di spreadsheet. Lambat, foto dan data
+            terpisah, dan stok/lokasi barang sulit dilacak.
+  Solusi  : satu aplikasi web di HP. Tekan tombol kamera → foto → isi nama
+            → simpan. Foto, data, stok, lokasi, dan riwayat ada di satu tempat.
+
+  Stack sesuai aturan: Laravel 13, PHP 8.3, MySQL 8.4.
+  Cara demo tercepat : docker compose up --build → http://localhost:8000
+                       → tekan "Masuk sebagai Petugas" (detail di README.md)
+
+
+ALAT AI YANG DIPAKAI
+  - Claude Code (CLI agent dari Anthropic) dengan model Claude Opus 5.5,
+    dijalankan di terminal macOS. Seluruh kode, test, seeder, Docker, README,
+    dan file ini ditulis oleh AI lewat percakapan dengan saya.
+  - Peran saya: menentukan arah produk, memberi keputusan, dan meninjau hasil.
+
+
+ALUR PENGERJAAN (vibe coding)
+  1. Brief ke AI: soal tes ditempel apa adanya, ditambah arahan saya:
+     "mobile first, pengguna tidak mau ribet, secepat mungkin, minim
+     dependensi; cari ide kreatif, mungkin sampai pencatatan stok."
+  2. AI membaca "jebakan" di soal dan menjadikannya aturan kerja:
+       - PHP 8.3: di laptop terpasang PHP 8.5, jadi composer dikunci ke
+         platform PHP 8.3 (config.platform) agar tidak ada paket yang
+         diam-diam butuh 8.4+. PHP 8.3.37 dipasang dan semua test dijalankan
+         dengan versi itu.
+       - MySQL: skeleton Laravel defaultnya SQLite. Aplikasi diuji di MySQL
+         8.4 asli, dan memang ketemu bug yang tidak muncul di SQLite
+         (pengurangan kolom UNSIGNED → "out of range" di MySQL). Sudah diperbaiki.
+       - "Tanpa tata cara panjang": tombol besar, pilih bukan ketik,
+         istilah sehari-hari, akun demo satu tap.
+       - "Mudah ditest/didemo": Docker satu perintah, seeder realistis
+         dengan riwayat 5 bulan, tombol masuk demo.
+  3. Ide tambahan di tengah jalan (dari saya, dikerjakan AI):
+       - "Barang bisa beda ukuran dan model" → kolom ukuran & merek/model,
+         stok per varian, tombol "+ Varian lain".
+       - "Barang bisa dilacak ke mana" → pindah ruangan, pinjam/kembali
+         dengan batas waktu, jejak lokasi, peringatan telat kembali.
+  4. Ide kreatif dari AI yang saya setujui: label QR (bisa di-scan kamera
+     HP biasa), daftar belanja otomatis ke WhatsApp, cek ruangan (stock
+     opname sederhana), impor dari spreadsheet lama, laporan + ekspor
+     Excel, PWA, kompres foto di HP sebelum upload.
+  5. Verifikasi oleh AI (bukan sekadar "kodenya jadi"):
+       - 11 feature test PHPUnit, lulus di SQLite dan di MySQL 8.4.
+       - Smoke test semua halaman lewat HTTP.
+       - Uji end-to-end di Chrome (Playwright, viewport HP 390 px): tap
+         Jepret → foto masuk form → simpan & lanjut; pencarian live;
+         stok masuk; stok keluar melebihi persediaan ditolak dengan pesan
+         jelas. Foto 3000x2250 terbukti dikecilkan jadi 1400x1050 sebelum upload.
+       - Screenshot tiap halaman di ukuran HP untuk cek tampilan. Ketemu dan
+         diperbaiki: halaman melebar dari layar, judul dobel, kelas CSS
+         bentrok, dan tombol Simpan yang diam karena field tersembunyi
+         bersifat wajib.
+       - Docker compose diuji build & jalan di server Linux.
+
+
+KEPUTUSAN TEKNIS SINGKAT
+  - Tanpa npm/Vite/Tailwind/CDN: CSS dan JS murni, font di-host sendiri.
+    Clone, composer install, lalu jalan; tetap berfungsi di jaringan internal
+    RS tanpa internet.
+  - Satu-satunya paket tambahan: bacon/bacon-qr-code (QR SVG di server).
+  - Semua perubahan stok/lokasi/kondisi lewat satu method Item::record()
+    di dalam transaksi + lockForUpdate, jadi riwayat selalu konsisten dan
+    stok tidak bisa minus walau dua petugas mencatat bersamaan.
+  - Foto disimpan privat dan hanya bisa dibuka setelah login.
+
+
+AKUN DEMO
+  Petugas   : petugas@rt.test / password
+  Kepala RT : admin@rt.test   / password
+  (atau tekan tombol "Masuk sebagai …" di halaman masuk)
