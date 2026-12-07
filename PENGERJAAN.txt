@@ -90,4 +90,4 @@ KEPUTUSAN TEKNIS SINGKAT
 AKUN DEMO
   Petugas   : petugas@rt.test / password
   Kepala RT : admin@rt.test   / password
-  (atau tekan tombol "Masuk sebagai …" di halaman masuk)
+  (atau tekan tombol "Coba sebagai …" di halaman masuk)
