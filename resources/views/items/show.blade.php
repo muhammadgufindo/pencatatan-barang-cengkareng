@@ -1,242 +1,213 @@
 @extends('layouts.app', ['title' => $item->code, 'back' => url()->previous() !== url()->current() ? url()->previous() : route('items.index')])
 
 @section('actions')
-    <a href="{{ route('items.edit', $item) }}" class="btn sm soft">Ubah</a>
+    <a href="{{ route('items.edit', $item) }}" class="circle-btn" aria-label="Ubah">@include('partials.icon', ['name' => 'edit', 'size' => 18])</a>
 @endsection
 
 @php
     $openSheet = $errors->any() ? old('type') : null;
     $shareText = "{$item->fullName()} ({$item->code}) — {$item->stock} {$item->unit} di {$item->location->name}";
+    $close = '<button type="button" class="circle-btn" data-close aria-label="Tutup">'.\App\Support\Icon::svg('close', 18).'</button>';
+    $auto = fn (string $type) => $openSheet === $type ? 'data-autoshow' : '';
 @endphp
 
 @section('content')
-<div class="item-hero">
-    @if ($item->photo_path)
-        <img src="{{ route('photo', $item->photo_path) }}" alt="Foto {{ $item->name }}">
-    @else
-        {{ $item->category->icon }}
-    @endif
-    <span class="code-tag code">{{ $item->code }}</span>
-</div>
+@include('partials.media', ['item' => $item, 'class' => 'hero-media', 'pill' => true, 'iconSize' => 88, 'iconStroke' => 1])
 
-<div class="item-title stack" style="gap:8px">
-    <h2>{{ $item->name }}</h2>
-    <div class="row wrap" style="gap:6px">
-        @if ($item->size) <span class="badge">📏 {{ $item->size }}</span> @endif
-        @if ($item->brand_model) <span class="badge">🏷️ {{ $item->brand_model }}</span> @endif
-        <span class="badge">{{ $item->category->icon }} {{ $item->category->name }}</span>
-        <span class="badge">{{ $item->type->label() }}</span>
-        <span class="badge {{ $item->condition->tone() }}">{{ $item->condition->label() }}</span>
+<div class="stack" style="gap:8px">
+    <h2 class="title-xl">{{ $item->name }}</h2>
+    @if ($item->variantLabel()) <div class="muted">{{ $item->variantLabel() }}</div> @endif
+    <div class="row wrap" style="gap:8px">
+        <a href="{{ route('locations.show', $item->location) }}" class="where">@include('partials.icon', ['name' => 'pin', 'size' => 16]){{ $item->location->name }}</a>
+        <span class="pill plain">{{ $item->category->name }}</span>
+        <span class="pill {{ $item->condition->tone() }}">{{ $item->condition->label() }}</span>
     </div>
-    <a href="{{ route('locations.show', $item->location) }}" class="row small bold" style="gap:6px">📍 {{ $item->location->name }}@if($item->location->area)<span class="muted"> · {{ $item->location->area }}</span>@endif</a>
 </div>
 
 @if ($item->isOnLoan())
-    <div class="notice {{ $item->isLoanOverdue() ? 'bad' : 'info' }}">
-        <span class="emo">🤝</span>
-        <div class="grow">
-            <b>Dipinjam {{ $item->loan_borrower }}</b> di {{ $item->location->name }} sejak {{ $item->loaned_at->translatedFormat('j M, H.i') }}.
-            @if ($item->loan_due_at)
-                <br>{{ $item->isLoanOverdue() ? '⚠️ Sudah lewat batas kembali '.$item->loan_due_at->translatedFormat('j M Y').'.' : 'Kembali paling lambat '.$item->loan_due_at->translatedFormat('l, j M Y').'.' }}
-            @endif
-            <button class="btn sm primary" style="margin-top:10px" data-open="sheet-kembali">↩️ Sudah dikembalikan</button>
-        </div>
+    <div class="banner {{ $item->isLoanOverdue() ? 'bad' : 'info' }}">
+        @include('partials.icon', ['name' => 'loan', 'size' => 20])
+        <span class="grow">{{ $item->loan_borrower }}
+            <span class="s" style="display:block">
+                @if ($item->isLoanOverdue()) Telat {{ (int) $item->loan_due_at->diffInDays(today()) }} hari
+                @elseif ($item->loan_due_at) Kembali {{ $item->loan_due_at->translatedFormat('j M') }}
+                @else Sejak {{ $item->loaned_at->translatedFormat('j M') }} @endif
+            </span>
+        </span>
+        <button class="btn sm dark" data-open="sheet-kembali">Kembali</button>
     </div>
 @endif
 
-@if ($item->isLow())
-    <div class="notice warn"><span class="emo">🛒</span><span>Stok tinggal <b>{{ $item->stock }} {{ $item->unit }}</b> (batas {{ $item->min_stock }}). Sudah masuk <a href="{{ route('shopping') }}" style="text-decoration:underline">daftar belanja</a>.</span></div>
-@endif
-
-<div class="card stack">
-    <div class="stock-card">
+<div class="card">
+    <div class="qty-card">
         <div>
-            <div class="small muted bold">Jumlah sekarang</div>
-            <div class="big">{{ number_format($item->stock, 0, ',', '.') }} <small>{{ $item->unit }}</small></div>
+            <div class="small muted">Jumlah</div>
+            <div style="margin-top:8px"><span class="num" style="font-size:64px">{{ number_format($item->stock, 0, ',', '.') }}</span><span class="unit">{{ $item->unit }}</span></div>
         </div>
         @if ($item->isConsumable() && $item->min_stock)
-            <span class="badge {{ $item->isLow() ? 'warn' : 'ok' }}">Min. {{ $item->min_stock }}</span>
+            <span class="pill {{ $item->isLow() ? 'warn' : 'ok' }}">min {{ $item->min_stock }}</span>
         @endif
     </div>
-    <div class="stock-actions">
-        <button class="btn danger" data-open="sheet-keluar" @disabled($item->stock === 0)>− Keluar</button>
-        <button class="btn primary" data-open="sheet-masuk">+ Masuk</button>
+    <div class="qty-btns">
+        <button class="btn line" data-open="sheet-keluar" @disabled($item->stock === 0)>@include('partials.icon', ['name' => 'out', 'size' => 18]) Keluar</button>
+        <button class="btn dark" data-open="sheet-masuk">@include('partials.icon', ['name' => 'in', 'size' => 18]) Masuk</button>
     </div>
 </div>
 
-<div class="action-grid">
-    <button data-open="sheet-pindah"><span class="emo">🚚</span>Pindah</button>
+<div class="card actions">
+    <button data-open="sheet-pindah"><span class="ic">@include('partials.icon', ['name' => 'truck'])</span>Pindah</button>
     @if ($item->isOnLoan())
-        <button data-open="sheet-kembali"><span class="emo">↩️</span>Kembali</button>
+        <button data-open="sheet-kembali"><span class="ic">@include('partials.icon', ['name' => 'return'])</span>Kembali</button>
     @else
-        <button data-open="sheet-pinjam"><span class="emo">🤝</span>Pinjamkan</button>
+        <button data-open="sheet-pinjam"><span class="ic">@include('partials.icon', ['name' => 'loan'])</span>Pinjamkan</button>
     @endif
-    <button data-open="sheet-kondisi"><span class="emo">🛠️</span>Kondisi</button>
-    <a href="{{ route('labels.show', $item) }}"><span class="emo">🏷️</span>Label QR</a>
-    <a href="{{ route('items.create', ['dari' => $item->code]) }}"><span class="emo">🧩</span>Varian lain</a>
-    <a href="{{ route('opname.create', $item->location) }}"><span class="emo">✅</span>Cek ruangan</a>
-    <a href="https://wa.me/?text={{ rawurlencode($shareText.' '.route('items.show', $item)) }}" target="_blank" rel="noopener" data-share="{{ $shareText }}" data-share-title="{{ $item->code }}" data-share-url="{{ route('items.show', $item) }}"><span class="emo">📤</span>Bagikan</a>
-    <a href="{{ route('items.index', ['q' => $item->name]) }}"><span class="emo">🔎</span>Serupa</a>
+    <button data-open="sheet-kondisi"><span class="ic">@include('partials.icon', ['name' => 'wrench'])</span>Kondisi</button>
+    <a href="{{ route('labels.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'qr'])</span>Label</a>
+    <a href="{{ route('items.create', ['dari' => $item->code]) }}"><span class="ic">@include('partials.icon', ['name' => 'layers'])</span>Varian</a>
+    <a href="{{ route('opname.create', $item->location) }}"><span class="ic">@include('partials.icon', ['name' => 'check-list'])</span>Cek ruang</a>
+    <a href="https://wa.me/?text={{ rawurlencode($shareText.' '.route('items.show', $item)) }}" target="_blank" rel="noopener" data-share="{{ $shareText }}" data-share-title="{{ $item->code }}" data-share-url="{{ route('items.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'share'])</span>Bagikan</a>
+    <a href="#riwayat"><span class="ic">@include('partials.icon', ['name' => 'history'])</span>Riwayat</a>
 </div>
 
 @if ($variants->isNotEmpty())
 <section>
-    <div class="section-title"><h2>🧩 Ukuran / model lain</h2><a href="{{ route('items.create', ['dari' => $item->code]) }}">+ Varian</a></div>
+    <div class="sec"><h2>Varian lain</h2><a href="{{ route('items.create', ['dari' => $item->code]) }}">Tambah</a></div>
     <div class="card flush list">
-        @foreach ($variants as $v) @include('partials.item-row', ['item' => $v]) @endforeach
+        @foreach ($variants as $v) @include('partials.item-li', ['item' => $v, 'sub' => collect([$v->variantLabel(), $v->location->name])->filter()->implode(' · ')]) @endforeach
     </div>
 </section>
 @endif
 
 <section>
-    <div class="section-title"><h2>🗺️ Jejak lokasi</h2><span class="small muted">{{ $journey->count() }} perpindahan</span></div>
+    <div class="sec"><h2>Jejak lokasi</h2><span>{{ $journey->count() }}×</span></div>
     <div class="card">
-        <div class="journey">
-            @foreach ($journey as $i => $j)
+        <div class="track">
+            @foreach ($journey->reverse()->values() as $i => $j)
                 @php
                     $place = $j->toLocation ?? $j->fromLocation;
                 @endphp
-                @if ($i > 0) <span class="arrow">→</span> @endif
-                <div class="stop {{ $loop->last ? 'now' : '' }}" title="{{ $j->summary() }}">
-                    <b>{{ $j->type->icon() }} {{ $place?->name ?? '?' }}</b>
-                    <span>{{ $j->created_at->translatedFormat('j M y') }}{{ $j->handler ? ' · '.$j->handler : '' }}</span>
+                <div class="stop {{ $i === 0 ? 'now' : '' }}">
+                    <span class="dot"></span>
+                    <div style="min-width:0">
+                        <div class="t">{{ $place?->name ?? '?' }}</div>
+                        <div class="s">{{ $j->type->label() }}{{ $j->handler ? ' · '.$j->handler : '' }}</div>
+                    </div>
+                    <span class="d">{{ $j->created_at->translatedFormat('j M y') }}</span>
                 </div>
             @endforeach
         </div>
-        <p class="tiny muted">Geser ke samping untuk melihat seluruh perjalanan barang. Kotak hijau = posisi sekarang.</p>
     </div>
 </section>
 
-<section>
-    <div class="section-title"><h2>Riwayat</h2><span class="small muted">30 terakhir</span></div>
-    <div class="card">
-        @foreach ($movements as $m) @include('partials.movement-row') @endforeach
-        <p class="tiny muted" style="margin-top:8px">Dicatat pertama oleh {{ $item->creator?->name ?? '—' }} · {{ $item->created_at->translatedFormat('j F Y') }}</p>
+<section id="riwayat">
+    <div class="sec"><h2>Riwayat</h2></div>
+    <div class="card" style="padding:6px 16px">
+        <div class="feed">
+            @foreach ($movements as $m) @include('partials.movement-row') @endforeach
+        </div>
     </div>
 </section>
 
 @if ($item->notes)
-    <div class="card"><div class="small bold" style="margin-bottom:4px">Catatan</div><p class="small" style="white-space:pre-line">{{ $item->notes }}</p></div>
+    <div class="card"><div class="small muted" style="margin-bottom:4px">Catatan</div><p style="white-space:pre-line">{{ $item->notes }}</p></div>
 @endif
 
 @can('admin')
-    <form method="post" action="{{ route('items.destroy', $item) }}" data-confirm="Hapus {{ $item->fullName() }} dari daftar? Riwayatnya tetap tersimpan.">
+    <form method="post" action="{{ route('items.destroy', $item) }}" data-confirm="Hapus {{ $item->fullName() }}?">
         @csrf @method('delete')
-        <button class="btn ghost block" style="color:var(--bad)">🗑️ Hapus barang ini</button>
+        <button class="btn ghost block">@include('partials.icon', ['name' => 'trash', 'size' => 18]) Hapus barang</button>
     </form>
 @endcan
 
 {{-- ================= Bottom sheets ================= --}}
-@php
-    $sheet = function (string $type) use ($openSheet) { return $openSheet === $type ? 'data-autoshow' : ''; };
-@endphp
-
-@foreach (['masuk' => ['+ Barang masuk', 'Dari pembelian, hibah, atau pengembalian.'], 'keluar' => ['− Barang keluar', 'Diambil / dipakai oleh ruangan.']] as $type => [$heading, $sub])
-<dialog class="sheet" id="sheet-{{ $type }}" {!! $sheet($type) !!} aria-labelledby="h-{{ $type }}">
+@foreach (['masuk' => 'Barang masuk', 'keluar' => 'Barang keluar'] as $type => $heading)
+<dialog class="sheet" id="sheet-{{ $type }}" {!! $auto($type) !!} aria-label="{{ $heading }}">
     <div class="sheet-handle"></div>
     <form method="post" action="{{ route('movements.store', $item) }}" enctype="multipart/form-data" class="sheet-body">
         @csrf <input type="hidden" name="type" value="{{ $type }}">
-        <div class="sheet-head"><div><h3 id="h-{{ $type }}">{{ $heading }}</h3><p class="small muted">{{ $sub }}</p></div><button type="button" class="icon-btn" data-close aria-label="Tutup">@include('partials.icon', ['name' => 'close', 'size' => 18])</button></div>
+        <div class="sheet-head"><h3>{{ $heading }}</h3>{!! $close !!}</div>
         <div class="field">
-            <label for="qty-{{ $type }}">Berapa {{ $item->unit }}?</label>
-            @include('partials.stepper', ['name' => 'qty', 'id' => 'qty-'.$type, 'value' => old('type') === $type ? old('qty', 1) : 1, 'min' => 1, 'max' => $type === 'keluar' ? $item->stock : null, 'attrs' => 'autofocus'])
-            @if ($type === 'keluar') <span class="hint">Tersedia {{ $item->stock }} {{ $item->unit }}</span> @endif
-            @if (old('type') === $type) @error('qty') <span class="error">{{ $message }}</span> @enderror @endif
+            @include('partials.stepper', ['name' => 'qty', 'id' => 'qty-'.$type, 'value' => old('type') === $type ? old('qty', 1) : 1, 'min' => 1, 'max' => $type === 'keluar' ? $item->stock : null, 'attrs' => 'autofocus aria-label="Jumlah"'])
+            <span class="small muted center">{{ $item->unit }}{{ $type === 'keluar' ? ' · tersedia '.$item->stock : '' }}</span>
+            @if (old('type') === $type) @error('qty') <span class="error center">{{ $message }}</span> @enderror @endif
         </div>
         @if ($type === 'keluar')
-            <div class="grid-2">
-                <div class="field">
-                    <label for="to-keluar">Untuk ruangan</label>
-                    <select class="input" id="to-keluar" name="to_location_id">
-                        <option value="">—</option>
-                        @foreach ($locations as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="handler-keluar">Diterima oleh</label>
-                    <input class="input" id="handler-keluar" name="handler" maxlength="80" placeholder="Nama" value="{{ old('handler') }}">
-                </div>
-            </div>
+            <select class="input" name="to_location_id" aria-label="Untuk ruangan">
+                <option value="">Untuk ruangan…</option>
+                @foreach ($locations as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
+            </select>
+            <input class="input" name="handler" maxlength="80" placeholder="Diterima oleh" value="{{ old('handler') }}" aria-label="Diterima oleh">
         @endif
-        <input class="input" name="note" maxlength="255" placeholder="Catatan (opsional), mis. nota #123" value="{{ old('type') === $type ? old('note') : '' }}">
-        <label class="btn soft sm" style="justify-self:start;position:relative">📷 Foto bukti (opsional)<input type="file" name="photo" accept="image/*" capture="environment" data-compress style="position:absolute;inset:0;opacity:0"></label>
-        <button class="btn {{ $type === 'keluar' ? 'danger' : 'primary' }} block">Simpan</button>
+        <input class="input" name="note" maxlength="255" placeholder="Catatan" value="{{ old('type') === $type ? old('note') : '' }}" aria-label="Catatan">
+        <label class="btn sm soft file-btn">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Foto bukti<input type="file" name="photo" accept="image/*" capture="environment" data-compress></label>
+        <button class="btn dark block">Simpan</button>
     </form>
 </dialog>
 @endforeach
 
-<dialog class="sheet" id="sheet-pindah" {!! $sheet('pindah') !!}>
+<dialog class="sheet" id="sheet-pindah" {!! $auto('pindah') !!} aria-label="Pindah ruangan">
     <div class="sheet-handle"></div>
-    <form method="post" action="{{ route('movements.store', $item) }}" enctype="multipart/form-data" class="sheet-body">
+    <form method="post" action="{{ route('movements.store', $item) }}" class="sheet-body">
         @csrf <input type="hidden" name="type" value="pindah">
-        <div class="sheet-head"><div><h3>🚚 Pindah ruangan</h3><p class="small muted">Sekarang di {{ $item->location->name }}. Untuk pindah permanen.</p></div><button type="button" class="icon-btn" data-close aria-label="Tutup">@include('partials.icon', ['name' => 'close', 'size' => 18])</button></div>
-        <div class="field">
-            <label for="to-pindah">Pindah ke</label>
-            <select class="input" id="to-pindah" name="to_location_id" required>
-                <option value="" disabled selected>Pilih ruangan…</option>
-                @foreach ($locations->where('id', '!=', $item->location_id) as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
-            </select>
-            @if (old('type') === 'pindah') @error('to_location_id') <span class="error">{{ $message }}</span> @enderror @endif
-        </div>
-        <input class="input" name="handler" maxlength="80" placeholder="Dibawa / diterima oleh (opsional)">
-        <input class="input" name="note" maxlength="255" placeholder="Alasan (opsional)">
-        <button class="btn primary block">Pindahkan</button>
+        <div class="sheet-head"><h3>Pindah ruangan</h3>{!! $close !!}</div>
+        <select class="input" name="to_location_id" required aria-label="Pindah ke">
+            <option value="" disabled selected>Pindah ke…</option>
+            @foreach ($locations->where('id', '!=', $item->location_id) as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
+        </select>
+        @if (old('type') === 'pindah') @error('to_location_id') <span class="error">{{ $message }}</span> @enderror @endif
+        <input class="input" name="handler" maxlength="80" placeholder="Dibawa oleh" aria-label="Dibawa oleh">
+        <input class="input" name="note" maxlength="255" placeholder="Alasan" aria-label="Alasan">
+        <button class="btn dark block">Pindahkan</button>
     </form>
 </dialog>
 
-<dialog class="sheet" id="sheet-pinjam" {!! $sheet('pinjam') !!}>
+<dialog class="sheet" id="sheet-pinjam" {!! $auto('pinjam') !!} aria-label="Pinjamkan">
     <div class="sheet-handle"></div>
     <form method="post" action="{{ route('movements.store', $item) }}" enctype="multipart/form-data" class="sheet-body">
         @csrf <input type="hidden" name="type" value="pinjam">
-        <div class="sheet-head"><div><h3>🤝 Pinjamkan</h3><p class="small muted">Barang dipakai sementara di ruangan lain, nanti kembali ke {{ $item->location->name }}.</p></div><button type="button" class="icon-btn" data-close aria-label="Tutup">@include('partials.icon', ['name' => 'close', 'size' => 18])</button></div>
+        <div class="sheet-head"><h3>Pinjamkan</h3>{!! $close !!}</div>
+        <select class="input" name="to_location_id" required aria-label="Ke ruangan">
+            <option value="" disabled selected>Ke ruangan…</option>
+            @foreach ($locations->where('id', '!=', $item->location_id) as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
+        </select>
+        @if (old('type') === 'pinjam') @error('to_location_id') <span class="error">{{ $message }}</span> @enderror @endif
+        <input class="input" name="handler" maxlength="80" placeholder="Nama peminjam" value="{{ old('handler') }}" required aria-label="Nama peminjam">
+        @if (old('type') === 'pinjam') @error('handler') <span class="error">{{ $message }}</span> @enderror @endif
         <div class="field">
-            <label for="to-pinjam">Dipakai di ruangan</label>
-            <select class="input" id="to-pinjam" name="to_location_id" required>
-                <option value="" disabled selected>Pilih ruangan…</option>
-                @foreach ($locations->where('id', '!=', $item->location_id) as $l)<option value="{{ $l->id }}" @selected(old('to_location_id') == $l->id)>{{ $l->name }}</option>@endforeach
-            </select>
-            @if (old('type') === 'pinjam') @error('to_location_id') <span class="error">{{ $message }}</span> @enderror @endif
-        </div>
-        <div class="field">
-            <label for="handler-pinjam">Nama peminjam</label>
-            <input class="input" id="handler-pinjam" name="handler" maxlength="80" placeholder="mis. Ns. Rina (Melati)" value="{{ old('handler') }}" required>
-            @if (old('type') === 'pinjam') @error('handler') <span class="error">{{ $message }}</span> @enderror @endif
-        </div>
-        <div class="field">
-            <label for="due-pinjam">Kembali paling lambat <span class="hint">(opsional)</span></label>
+            <label for="due-pinjam" class="small muted">Kembali paling lambat</label>
             <input class="input" type="date" id="due-pinjam" name="due_at" min="{{ today()->toDateString() }}" value="{{ old('due_at', today()->addDays(3)->toDateString()) }}">
         </div>
-        <label class="btn soft sm" style="justify-self:start;position:relative">📷 Foto serah terima (opsional)<input type="file" name="photo" accept="image/*" capture="environment" data-compress style="position:absolute;inset:0;opacity:0"></label>
-        <button class="btn primary block">Catat peminjaman</button>
+        <label class="btn sm soft file-btn">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Foto serah terima<input type="file" name="photo" accept="image/*" capture="environment" data-compress></label>
+        <button class="btn dark block">Simpan</button>
     </form>
 </dialog>
 
 @if ($item->isOnLoan())
-<dialog class="sheet" id="sheet-kembali" {!! $sheet('kembali') !!}>
+<dialog class="sheet" id="sheet-kembali" {!! $auto('kembali') !!} aria-label="Dikembalikan">
     <div class="sheet-handle"></div>
-    <form method="post" action="{{ route('movements.store', $item) }}" enctype="multipart/form-data" class="sheet-body">
+    <form method="post" action="{{ route('movements.store', $item) }}" class="sheet-body">
         @csrf <input type="hidden" name="type" value="kembali">
-        <div class="sheet-head"><div><h3>↩️ Dikembalikan</h3><p class="small muted">Barang kembali ke {{ $item->loanHome?->name ?? $item->location->name }}.</p></div><button type="button" class="icon-btn" data-close aria-label="Tutup">@include('partials.icon', ['name' => 'close', 'size' => 18])</button></div>
-        <input class="input" name="handler" maxlength="80" placeholder="Dikembalikan oleh (opsional)">
-        <input class="input" name="note" maxlength="255" placeholder="Catatan, mis. ada lecet di sandaran">
-        <button class="btn primary block">Ya, sudah kembali</button>
+        <div class="sheet-head"><h3>Kembali ke {{ $item->loanHome?->name ?? $item->location->name }}</h3>{!! $close !!}</div>
+        <input class="input" name="handler" maxlength="80" placeholder="Dikembalikan oleh" aria-label="Dikembalikan oleh">
+        <input class="input" name="note" maxlength="255" placeholder="Catatan" aria-label="Catatan">
+        <button class="btn dark block">Sudah kembali</button>
     </form>
 </dialog>
 @endif
 
-<dialog class="sheet" id="sheet-kondisi" {!! $sheet('kondisi') !!}>
+<dialog class="sheet" id="sheet-kondisi" {!! $auto('kondisi') !!} aria-label="Kondisi barang">
     <div class="sheet-handle"></div>
     <form method="post" action="{{ route('movements.store', $item) }}" enctype="multipart/form-data" class="sheet-body">
         @csrf <input type="hidden" name="type" value="kondisi">
-        <div class="sheet-head"><div><h3>🛠️ Kondisi barang</h3><p class="small muted">Laporkan rusak, sudah diperbaiki, atau hilang.</p></div><button type="button" class="icon-btn" data-close aria-label="Tutup">@include('partials.icon', ['name' => 'close', 'size' => 18])</button></div>
+        <div class="sheet-head"><h3>Kondisi</h3>{!! $close !!}</div>
         <div class="chips wrap">
             @foreach ($conditions as $c)
                 <label class="chip"><input type="radio" name="condition" value="{{ $c->value }}" @checked($item->condition === $c) required> {{ $c->label() }}</label>
             @endforeach
         </div>
-        <input class="input" name="note" maxlength="255" placeholder="Apa yang terjadi? mis. roda depan macet">
-        <label class="btn soft sm" style="justify-self:start;position:relative">📷 Foto kerusakan (opsional)<input type="file" name="photo" accept="image/*" capture="environment" data-compress style="position:absolute;inset:0;opacity:0"></label>
-        <button class="btn primary block">Simpan kondisi</button>
+        <input class="input" name="note" maxlength="255" placeholder="Apa yang terjadi?" aria-label="Catatan">
+        <label class="btn sm soft file-btn">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Foto<input type="file" name="photo" accept="image/*" capture="environment" data-compress></label>
+        <button class="btn dark block">Simpan</button>
     </form>
 </dialog>
 @endsection

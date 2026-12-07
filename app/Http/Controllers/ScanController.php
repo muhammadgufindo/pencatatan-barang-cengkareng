@@ -31,7 +31,7 @@ class ScanController extends Controller
 
         if (! $item) {
             return redirect()->route('scan')->withInput()
-                ->with('toast', "🤔 Kode \"{$raw}\" tidak ditemukan.");
+                ->with('toast', "Kode \"{$raw}\" tidak ditemukan");
         }
 
         return redirect()->route('items.show', $item);

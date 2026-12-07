@@ -18,8 +18,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'show'])->name('login');
     Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:10,1');
-    Route::post('/masuk/demo/{role}', [AuthController::class, 'demo'])->name('login.demo')->middleware('throttle:20,1');
 });
+
+// Di luar grup guest supaya penguji bisa langsung ganti peran walau sedang login.
+Route::post('/masuk/demo/{role}', [AuthController::class, 'demo'])->name('login.demo')->middleware('throttle:20,1');
 
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');

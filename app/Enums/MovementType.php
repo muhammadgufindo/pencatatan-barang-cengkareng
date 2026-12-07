@@ -36,14 +36,14 @@ enum MovementType: string
     public function icon(): string
     {
         return match ($this) {
-            self::Baru => '✨',
-            self::Masuk => '⬇️',
-            self::Keluar => '⬆️',
-            self::Pindah => '🚚',
-            self::Kondisi => '🛠️',
-            self::Opname => '✅',
-            self::Pinjam => '🤝',
-            self::Kembali => '↩️',
+            self::Baru => 'new',
+            self::Masuk => 'in',
+            self::Keluar => 'out',
+            self::Pindah => 'truck',
+            self::Kondisi => 'wrench',
+            self::Opname => 'check-list',
+            self::Pinjam => 'loan',
+            self::Kembali => 'return',
         };
     }
 }

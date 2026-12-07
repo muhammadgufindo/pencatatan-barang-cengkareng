@@ -68,6 +68,6 @@ class MovementController extends Controller
         $movement = $item->record($type, $request->user(), $data);
         $movement->setRelation('item', $item);
 
-        return redirect()->route('items.show', $item)->with('toast', '✅ '.$movement->summary());
+        return redirect()->route('items.show', $item)->with('toast', $movement->summary());
     }
 }

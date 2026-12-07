@@ -1,32 +1,24 @@
-@extends('layouts.app', ['title' => 'Daftar belanja', 'back' => route('more')])
+@extends('layouts.app', ['title' => 'Belanja', 'back' => route('more')])
 
 @section('content')
 @if ($items->isEmpty())
-    <div class="card empty"><div class="emo">🎉</div><strong>Stok aman semua</strong>Belum ada barang habis pakai yang di bawah batas minimum.</div>
+    <div class="card empty">@include('partials.icon', ['name' => 'check', 'size' => 32])<strong>Stok aman</strong></div>
 @else
-    <div class="notice warn"><span class="emo">🛒</span><span>Dibuat otomatis dari barang yang stoknya di bawah batas. Jumlah saran = isi ulang sampai 2× batas minimum.</span></div>
-
+    <div class="count-line"><span class="num">{{ $items->count() }}</span><span class="small muted">perlu dibeli</span></div>
     <div class="card flush list">
         @foreach ($items as $item)
-            <a href="{{ route('items.show', $item) }}" class="item-row">
-                @include('partials.thumb')
-                <span class="grow">
-                    <span class="name ellipsis" style="display:block">{{ $item->fullName() }}</span>
-                    <span class="meta">Sisa {{ $item->stock }} · batas {{ $item->min_stock }} · {{ $item->location->name }}</span>
-                </span>
-                <span class="qty"><b>+{{ $item->restockSuggestion() }}</b><small>{{ $item->unit }}</small></span>
-            </a>
+            @include('partials.item-li', [
+                'sub' => 'Sisa '.$item->stock.' · min '.$item->min_stock,
+                'right' => '<span class="v"><b>+'.$item->restockSuggestion().'</b><small>'.e($item->unit).'</small></span>',
+            ])
         @endforeach
     </div>
 
     <textarea id="share-text" hidden readonly>{{ $shareText }}</textarea>
-    <div class="stack">
-        <a class="btn primary block" href="https://wa.me/?text={{ rawurlencode($shareText) }}" target="_blank" rel="noopener">💬 Kirim ke WhatsApp</a>
-        <div class="btn-row">
-            <button class="btn soft" data-copy="share-text">📋 Salin teks</button>
-            <button class="btn soft" onclick="window.print()">🖨️ Cetak</button>
-        </div>
+    <a class="btn dark block" href="https://wa.me/?text={{ rawurlencode($shareText) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'chat', 'size' => 18]) Kirim ke WhatsApp</a>
+    <div class="btn-row">
+        <button class="btn" data-copy="share-text">@include('partials.icon', ['name' => 'copy', 'size' => 18]) Salin</button>
+        <button class="btn" onclick="window.print()">@include('partials.icon', ['name' => 'printer', 'size' => 18]) Cetak</button>
     </div>
-    <p class="small muted center">Setelah barang dibeli, buka barangnya lalu tekan <b>+ Masuk</b>.</p>
 @endif
 @endsection

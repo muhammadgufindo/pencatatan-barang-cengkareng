@@ -8,11 +8,10 @@
 </head>
 <body style="background:#fff">
 <div class="print-bar">
-    <a href="{{ $back }}" class="btn sm">← Kembali</a>
+    <a href="{{ $back }}" class="circle-btn" style="background:var(--sunken)" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 20) !!}</a>
     <span class="grow bold ellipsis">{{ $title }} · {{ $items->count() }} label</span>
-    <button class="btn sm primary" onclick="window.print()">🖨️ Cetak</button>
+    <button class="btn sm dark" onclick="window.print()">{!! \App\Support\Icon::svg('printer', 16) !!} Cetak</button>
 </div>
-<p class="small muted no-print" style="padding:12px 16px 0">Tempel label di bagian barang yang mudah terlihat. Scan pakai menu <b>Scan</b> atau kamera HP biasa.</p>
 <div class="labels">
     @foreach ($items as $item)
         <div class="qr-label">

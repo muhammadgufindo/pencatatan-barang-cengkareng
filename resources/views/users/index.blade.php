@@ -3,34 +3,34 @@
 @section('content')
 <div class="card flush list">
     @foreach ($users as $u)
-        <div class="item-row">
-            <span class="thumb" style="font-size:22px">{{ $u->isAdmin() ? '🧑‍💼' : '🧑‍🔧' }}</span>
+        <div class="li">
+            <span class="media thumb" style="border-radius:50%">@include('partials.icon', ['name' => 'user'])</span>
             <span class="grow">
-                <span class="name" style="display:block">{{ $u->name }}</span>
-                <span class="meta">{{ $u->role->label() }} · {{ $u->email }} · {{ $u->movements_count }} catatan</span>
+                <span class="t" style="display:block">{{ $u->name }}</span>
+                <span class="s">{{ $u->role->label() }} · {{ $u->movements_count }} catatan</span>
             </span>
             @unless ($u->is(auth()->user()))
                 <form method="post" action="{{ route('users.destroy', $u) }}" data-confirm="Hapus akun {{ $u->name }}?">
                     @csrf @method('delete')
-                    <button class="icon-btn" aria-label="Hapus {{ $u->name }}">@include('partials.icon', ['name' => 'close', 'size' => 16])</button>
+                    <button class="circle-btn" style="background:var(--sunken)" aria-label="Hapus {{ $u->name }}">@include('partials.icon', ['name' => 'trash', 'size' => 16])</button>
                 </form>
             @endunless
         </div>
     @endforeach
 </div>
 
-<form method="post" action="{{ route('users.store') }}" class="card stack">
+<form method="post" action="{{ route('users.store') }}" class="card stack on-white">
     @csrf
-    <h2 class="bold">+ Tambah petugas</h2>
-    <input class="input" name="name" placeholder="Nama lengkap" value="{{ old('name') }}" required maxlength="80">
-    <input class="input" type="email" name="email" placeholder="Email" value="{{ old('email') }}" required>
-    <input class="input" type="password" name="password" placeholder="Kata sandi (min. 8)" required minlength="8" autocomplete="new-password">
-    <div class="segmented">
+    <div class="sec" style="margin:0"><h2>Petugas baru</h2></div>
+    <input class="input" name="name" placeholder="Nama" value="{{ old('name') }}" required maxlength="80" aria-label="Nama">
+    <input class="input" type="email" name="email" placeholder="Email" value="{{ old('email') }}" required aria-label="Email">
+    <input class="input" type="password" name="password" placeholder="Kata sandi" required minlength="8" autocomplete="new-password" aria-label="Kata sandi">
+    <div class="segmented" style="background:var(--sunken)">
         @foreach ($roles as $r)
-            <label><input type="radio" name="role" value="{{ $r->value }}" @checked(old('role', 'petugas') === $r->value)><strong>{{ $r->label() }}</strong><span>{{ $r === \App\Enums\Role::Admin ? 'Bisa hapus & kelola' : 'Catat & cek barang' }}</span></label>
+            <label><input type="radio" name="role" value="{{ $r->value }}" @checked(old('role', 'petugas') === $r->value)>{{ $r->label() }}</label>
         @endforeach
     </div>
     @foreach ($errors->all() as $e) <span class="error">{{ $e }}</span> @endforeach
-    <button class="btn primary">Simpan</button>
+    <button class="btn dark">Simpan</button>
 </form>
 @endsection

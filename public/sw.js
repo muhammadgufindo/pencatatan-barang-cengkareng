@@ -1,6 +1,6 @@
 // Service worker minimal: aset statis di-cache supaya aplikasi terbuka cepat di sinyal lemah.
 // Halaman & data tetap selalu diambil dari server (tidak ada data basi).
-const CACHE = 'jepret-v1';
+const CACHE = 'jepret-v2';
 const ASSETS = ['/css/app.css', '/js/app.js', '/fonts/plus-jakarta-sans.woff2', '/icon.svg'];
 
 self.addEventListener('install', (e) => {

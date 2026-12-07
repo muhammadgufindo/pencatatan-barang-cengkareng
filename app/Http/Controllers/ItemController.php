@@ -93,10 +93,10 @@ class ItemController extends Controller
 
         if ($request->boolean('again')) {
             return redirect()->route('items.create')
-                ->with('toast', "✅ {$item->fullName()} tersimpan ({$item->code}). Lanjut jepret berikutnya!");
+                ->with('toast', "{$item->fullName()} tersimpan · {$item->code}");
         }
 
-        return redirect()->route('items.show', $item)->with('toast', '✅ Barang tersimpan. Tempel label QR-nya ya!');
+        return redirect()->route('items.show', $item)->with('toast', 'Tersimpan · {$item->code}');
     }
 
     public function show(Item $item)
@@ -129,14 +129,14 @@ class ItemController extends Controller
 
         $item->update($data);
 
-        return redirect()->route('items.show', $item)->with('toast', '✅ Perubahan disimpan.');
+        return redirect()->route('items.show', $item)->with('toast', 'Perubahan disimpan');
     }
 
     public function destroy(Item $item)
     {
         $item->delete();
 
-        return redirect()->route('items.index')->with('toast', "🗑️ {$item->name} dihapus dari daftar.");
+        return redirect()->route('items.index')->with('toast', "{$item->name} dihapus");
     }
 
     private function validated(Request $request, bool $creating): array

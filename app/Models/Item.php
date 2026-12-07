@@ -122,6 +122,20 @@ class Item extends Model
             ->get();
     }
 
+    /** Satu status terpenting untuk pil di kartu: [label, nada] atau null. */
+    public function status(): ?array
+    {
+        return match (true) {
+            $this->isLoanOverdue() => ['Telat kembali', 'bad'],
+            $this->condition === Condition::Hilang => ['Hilang', 'bad'],
+            $this->condition === Condition::RusakBerat => ['Rusak berat', 'bad'],
+            $this->isOnLoan() => ['Dipinjam', 'info'],
+            $this->condition === Condition::RusakRingan => ['Rusak ringan', 'warn'],
+            $this->isLow() => ['Menipis', 'warn'],
+            default => null,
+        };
+    }
+
     public function isConsumable(): bool
     {
         return $this->type === ItemType::HabisPakai;

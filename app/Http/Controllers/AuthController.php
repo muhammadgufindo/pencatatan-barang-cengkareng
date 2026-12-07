@@ -36,6 +36,7 @@ class AuthController extends Controller
         abort_unless(config('app.demo'), 404);
 
         $user = User::where('role', $role)->orderBy('id')->firstOrFail();
+        Auth::logout();
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 

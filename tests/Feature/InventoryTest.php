@@ -34,7 +34,7 @@ class InventoryTest extends TestCase
         parent::setUp();
         $this->admin = User::factory()->create(['role' => Role::Admin]);
         $this->petugas = User::factory()->create(['role' => Role::Petugas]);
-        $this->category = Category::create(['name' => 'Kebersihan', 'icon' => '🧴']);
+        $this->category = Category::create(['name' => 'Kebersihan', 'icon' => 'drop']);
         $this->gudang = Location::create(['name' => 'Gudang Umum']);
         $this->igd = Location::create(['name' => 'IGD']);
     }
@@ -53,7 +53,13 @@ class InventoryTest extends TestCase
         $this->get('/')->assertRedirect(route('login'));
         $this->post(route('login.demo', 'petugas'))->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($this->petugas);
-        $this->get('/')->assertOk()->assertSee('Jepret barang baru');
+        $this->get('/')->assertOk()->assertSee('Halo,');
+    }
+
+    public function test_demo_button_switches_role_even_when_logged_in(): void
+    {
+        $this->actingAs($this->petugas)->post(route('login.demo', 'admin'))->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($this->admin);
     }
 
     public function test_jepret_creates_item_with_photo_code_and_history(): void
@@ -133,7 +139,7 @@ class InventoryTest extends TestCase
                 $a->id => ['qty' => 8, 'condition' => 'baik'],
                 $b->id => ['qty' => 2, 'condition' => 'rusak_ringan'],
             ],
-        ])->assertRedirect(route('locations.show', $this->gudang))->assertSessionHas('toast', fn ($t) => str_contains($t, '2 ada perubahan'));
+        ])->assertRedirect(route('locations.show', $this->gudang))->assertSessionHas('toast', fn ($t) => str_contains($t, '2 diperbarui'));
 
         $this->assertSame(8, $a->fresh()->stock);
         $this->assertSame(Condition::RusakRingan, $b->fresh()->condition);
@@ -147,9 +153,9 @@ class InventoryTest extends TestCase
         $l = $this->item(['name' => 'Sarung tangan', 'size' => 'L']);
 
         $this->actingAs($this->petugas)->get(route('items.create', ['dari' => $m->code]))
-            ->assertOk()->assertSee('value="Sarung tangan"', false)->assertSee('Data disalin');
+            ->assertOk()->assertSee('value="Sarung tangan"', false)->assertSee('Salinan dari');
 
-        $this->get(route('items.show', $m))->assertSee('Ukuran / model lain')->assertSee($l->location->name);
+        $this->get(route('items.show', $m))->assertSee('Varian lain')->assertSee($l->location->name);
     }
 
     public function test_import_csv_from_old_spreadsheet(): void
@@ -162,7 +168,7 @@ class InventoryTest extends TestCase
 
         $this->actingAs($this->petugas)->post(route('reports.import'), [
             'file' => UploadedFile::fake()->createWithContent('lama.csv', "\xEF\xBB\xBF".$csv),
-        ])->assertRedirect(route('items.index'))->assertSessionHas('toast', fn ($t) => str_contains($t, '2 barang berhasil'));
+        ])->assertRedirect(route('items.index'))->assertSessionHas('toast', fn ($t) => str_contains($t, '2 barang diimpor'));
 
         $chair = Item::where('name', 'Kursi roda')->sole();
         $this->assertSame(Condition::RusakRingan, $chair->condition);
@@ -176,7 +182,7 @@ class InventoryTest extends TestCase
         $item->record(MovementType::Keluar, $this->petugas, ['qty' => 1, 'to_location_id' => $this->igd->id]);
         $this->actingAs($this->petugas);
 
-        $this->get(route('reports.index'))->assertOk()->assertSee('Pemakaian per ruangan')->assertSee('IGD');
+        $this->get(route('reports.index'))->assertOk()->assertSee('Per ruangan')->assertSee('IGD');
         $this->get(route('reports.items'))->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $this->get(route('reports.movements'))->assertOk();
         $this->get(route('labels.sheet'))->assertOk()->assertSee('<svg', false);

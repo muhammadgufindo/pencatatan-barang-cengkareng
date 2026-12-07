@@ -30,8 +30,8 @@ class DatabaseSeeder extends Seeder
         $staff = [$agus, $dedi, $agus, $admin];
 
         $cat = collect([
-            ['Mebel', '🪑'], ['Elektronik', '🔌'], ['Alat Medis Umum', '🦽'], ['Kebersihan', '🧴'],
-            ['ATK', '📎'], ['Linen', '🛏️'], ['Dapur & Konsumsi', '🍽️'], ['Lain-lain', '📦'],
+            ['Mebel', 'chair'], ['Elektronik', 'plug'], ['Alat Medis Umum', 'medical'], ['Kebersihan', 'drop'],
+            ['ATK', 'clip'], ['Linen', 'bed'], ['Dapur & Konsumsi', 'utensils'], ['Lain-lain', 'box'],
         ])->mapWithKeys(fn ($c) => [$c[0] => Category::create(['name' => $c[0], 'icon' => $c[1]])]);
 
         $loc = collect([

@@ -156,7 +156,7 @@ class ReportController extends Controller
         });
         fclose($handle);
 
-        $message = "📥 {$created} barang berhasil diimpor.";
+        $message = "{$created} barang diimpor.";
         if ($skipped) {
             $message .= ' Dilewati: '.implode(', ', array_slice($skipped, 0, 5)).(count($skipped) > 5 ? ', …' : '');
         }

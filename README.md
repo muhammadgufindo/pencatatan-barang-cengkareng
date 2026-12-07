@@ -21,7 +21,7 @@ composer setup                # install + key + migrate:fresh --seed (data demo)
 php artisan serve --host=0.0.0.0
 ```
 
-Buka **http://localhost:8000**, lalu tekan **"Masuk sebagai Petugas"**.
+Buka **http://localhost:8000**, lalu tekan **"Coba sebagai Petugas"**.
 
 Ingin mencoba dari HP? Sambungkan HP ke Wi-Fi yang sama, lalu buka `http://IP-LAPTOP:8000`.
 
@@ -32,14 +32,14 @@ Ingin mencoba dari HP? Sambungkan HP ke Wi-Fi yang sama, lalu buka `http://IP-LA
 | Petugas | `petugas@rt.test` | `password` | catat, ambil/masukkan stok, pinjam, cek ruangan |
 | Kepala RT (admin) | `admin@rt.test` | `password` | + hapus barang, kelola ruangan/kategori/petugas |
 
-Di halaman masuk juga ada tombol **"Masuk sebagai …"**, jadi tidak perlu mengetik. Tombol ini dimatikan dengan `APP_DEMO=false`.
+Di halaman masuk ada tombol **"Coba sebagai …"**, jadi tidak perlu mengetik, dan di menu *Lainnya* ada tombol ganti peran. Keduanya dimatikan dengan `APP_DEMO=false`.
 
 ---
 
 ## ✨ Fitur
 
 **Mencatat barang (inti masalah)**
-- **Satu tap → kamera.** Tombol *Jepret* di tengah navigasi langsung membuka kamera belakang HP. Setelah foto diambil, form terbuka dengan foto sudah terpasang.
+- **Satu tap → kamera.** Tombol **Barang Baru** di tengah navigasi langsung membuka kamera belakang HP. Setelah foto diambil, form terbuka dengan foto sudah terpasang.
 - **Foto dikecilkan di HP** (±1400 px JPEG) sebelum diunggah: hemat kuota dan cepat di sinyal lemah.
 - **"Simpan & jepret lagi"** untuk mencatat banyak barang beruntun. Ruangan & kategori terakhir diingat otomatis.
 - **Ukuran & merek/model** (mis. sarung tangan S/M/L). Tiap varian punya stok sendiri. Tombol **"+ Varian lain"** menyalin data barang, jadi tinggal ganti ukurannya.
@@ -68,13 +68,15 @@ Di halaman masuk juga ada tombol **"Masuk sebagai …"**, jadi tidak perlu menge
 
 **Lain-lain**
 - **PWA**: bisa *Tambahkan ke layar utama*, terbuka seperti aplikasi.
-- Scanner QR di dalam aplikasi (BarcodeDetector bawaan Chrome Android). Kalau browser belum mendukung, ada petunjuk memakai kamera bawaan + input kode manual.
+- **Cari Label**: scanner QR di dalam aplikasi (BarcodeDetector bawaan Chrome Android). Kalau browser belum mendukung, ada petunjuk memakai kamera bawaan + input kode manual.
 - Foto disimpan di disk **privat** dan hanya bisa dibuka setelah login (data aset rumah sakit tidak terbuka untuk umum). Tidak perlu `storage:link`.
 - Seluruh antarmuka berbahasa Indonesia, termasuk pesan validasi.
 
 ---
 
 ## 🧭 Prinsip desain "tanpa buku panduan"
+
+Referensi visual diambil dari Pinterest (UI aplikasi inventaris & tracking): latar netral, tombol utama hitam, angka besar, ikon garis tipis, tanpa emoji, teks seminimal mungkin.
 
 1. **Satu tombol utama per layar**, berukuran besar (≥ 52 px) untuk jempol.
 2. **Pilih, bukan ketik**: kategori, satuan, dan kondisi berupa chip; jumlah memakai tombol − / +.
@@ -86,7 +88,7 @@ Di halaman masuk juga ada tombol **"Masuk sebagai …"**, jadi tidak perlu menge
 ## 🧪 Pengujian
 
 ```bash
-php artisan test            # 11 feature test (SQLite in-memory, cepat)
+php artisan test            # 12 feature test (SQLite in-memory, cepat)
 ```
 
 Test yang sama juga sudah dijalankan di **MySQL 8.4** dan **MariaDB 11.7** (lihat `PENGERJAAN.txt`). Yang diuji: login demo, jepret + foto, stok tidak bisa minus, pinjam/kembali + jejak lokasi, cek ruangan, varian, impor CSV, ekspor & label QR, scan kode, hak akses admin, dan pencarian live.

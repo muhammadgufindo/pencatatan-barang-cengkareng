@@ -1,29 +1,29 @@
 @extends('layouts.app', ['title' => $location->name, 'back' => route('locations.index')])
 
+@section('actions')
+    <a href="{{ route('labels.sheet', ['ruangan' => $location->id]) }}" class="circle-btn" aria-label="Cetak label">@include('partials.icon', ['name' => 'printer', 'size' => 18])</a>
+@endsection
+
 @section('content')
-<div class="card stack">
+<div class="card">
     <div class="row between">
         <div>
-            <div class="small muted bold">{{ $location->area ?? 'Ruangan' }}</div>
-            <div style="font-size:22px;font-weight:800">{{ $items->count() }} barang</div>
-            <div class="small {{ $location->isCheckOverdue() ? '' : 'muted' }}" @if($location->isCheckOverdue()) style="color:var(--warn);font-weight:650" @endif>
-                {{ $location->last_checked_at ? 'Terakhir dicek '.$location->last_checked_at->translatedFormat('j M Y, H.i') : 'Belum pernah dicek' }}
-            </div>
+            <div class="small muted">{{ $location->area ?? 'Ruangan' }}</div>
+            <div style="margin-top:8px"><span class="num" style="font-size:52px">{{ $items->count() }}</span><span class="muted"> barang</span></div>
         </div>
-        <span style="font-size:44px">🚪</span>
+        <span class="pill {{ $location->isCheckOverdue() ? 'warn' : 'ok' }}">{{ $location->last_checked_at ? 'Dicek '.$location->last_checked_at->translatedFormat('j M') : 'Belum dicek' }}</span>
     </div>
-    <a href="{{ route('opname.create', $location) }}" class="btn primary block">✅ Cek ruangan sekarang</a>
-    <div class="btn-row">
-        <a href="{{ route('items.create', ['ruangan' => $location->id]) }}" class="btn soft sm">📷 Barang baru di sini</a>
-        <a href="{{ route('labels.sheet', ['ruangan' => $location->id]) }}" class="btn soft sm">🏷️ Cetak semua label</a>
+    <div class="btn-row" style="margin-top:16px">
+        <a href="{{ route('items.create', ['ruangan' => $location->id]) }}" class="btn soft">@include('partials.icon', ['name' => 'camera', 'size' => 18]) Tambah</a>
+        <a href="{{ route('opname.create', $location) }}" class="btn dark">@include('partials.icon', ['name' => 'check-list', 'size' => 18]) Cek</a>
     </div>
 </div>
 
 @if ($items->isEmpty())
-    <div class="card empty"><div class="emo">📭</div><strong>Ruangan masih kosong</strong>Jepret barang pertama di ruangan ini.</div>
+    <div class="card empty">@include('partials.icon', ['name' => 'box', 'size' => 32])<strong>Kosong</strong></div>
 @else
-    <div class="card flush list">
-        @foreach ($items as $item) @include('partials.item-row') @endforeach
+    <div class="tiles">
+        @foreach ($items as $item) @include('partials.item-tile') @endforeach
     </div>
 @endif
 @endsection

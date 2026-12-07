@@ -53,8 +53,8 @@ class OpnameController extends Controller
 
         $checked = count($data['items']);
         $message = $diff === 0
-            ? "✅ {$checked} barang dicek, semuanya sesuai."
-            : "✅ {$checked} barang dicek, {$diff} ada perubahan & sudah diperbarui.";
+            ? "{$checked} barang dicek · semua sesuai"
+            : "{$checked} barang dicek · {$diff} diperbarui";
 
         return redirect()->route('locations.show', $location)->with('toast', $message);
     }

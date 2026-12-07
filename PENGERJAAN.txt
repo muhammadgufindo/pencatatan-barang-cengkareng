@@ -17,7 +17,7 @@ RINGKASAN
 
   Stack sesuai aturan: Laravel 13, PHP 8.3, MySQL 8 (juga jalan di MariaDB).
   Cara demo : cp .env.example .env → composer setup → php artisan serve
-              → buka http://localhost:8000 → tekan "Masuk sebagai Petugas"
+              → buka http://localhost:8000 → tekan "Coba sebagai Petugas"
               (detail di README.md)
 
 
@@ -49,12 +49,22 @@ ALUR PENGERJAAN (vibe coding)
          stok per varian, tombol "+ Varian lain".
        - "Barang bisa dilacak ke mana" → pindah ruangan, pinjam/kembali
          dengan batas waktu, jejak lokasi, peringatan telat kembali.
+       - Saat mencoba sendiri saya menemukan bug: tombol login demo tampak
+         macet ("Menyimpan…") setelah menekan Back, dan peran tidak bisa
+         diganti saat sudah login. Saya minta diperbaiki; AI menelusuri log
+         server, menemukan penyebabnya (cache halaman browser + rute khusus
+         tamu), memperbaiki, dan menambah test.
+       - "UI-nya terlalu AI": saya minta cari referensi di Pinterest. AI
+         mengambil ±50 pin UI inventaris/tracking, memilih beberapa, lalu
+         mendesain ulang: emoji diganti ikon garis, tombol utama hitam,
+         angka besar, timeline pelacakan, teks yang tidak perlu dibuang.
+         Label menu juga diganti jadi "Barang Baru" dan "Cari Label".
   4. Ide kreatif dari AI yang saya setujui: label QR (bisa di-scan kamera
      HP biasa), daftar belanja otomatis ke WhatsApp, cek ruangan (stock
      opname sederhana), impor dari spreadsheet lama, laporan + ekspor
      Excel, PWA, kompres foto di HP sebelum upload.
   5. Verifikasi oleh AI (bukan sekadar "kodenya jadi"):
-       - 11 feature test PHPUnit, lulus di SQLite, MySQL 8.4, dan MariaDB 11.7.
+       - 12 feature test PHPUnit, lulus di SQLite, MySQL 8.4, dan MariaDB 11.7.
        - Smoke test semua halaman lewat HTTP.
        - Uji end-to-end di Chrome (Playwright, viewport HP 390 px): tap
          Jepret → foto masuk form → simpan & lanjut; pencarian live;

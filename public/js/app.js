@@ -108,6 +108,13 @@
     } catch { /* abaikan */ }
   }
 
+  // Tampilkan nama file yang dipilih pada tombol file.
+  document.addEventListener('change', (e) => {
+    const label = e.target.closest('.file-btn');
+    const name = label && $('[data-filename]', label);
+    if (name && e.target.files[0]) name.textContent = e.target.files[0].name;
+  });
+
   /* ---------- Stepper − / + ---------- */
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-step]');
@@ -159,10 +166,20 @@
     if (form.method.toLowerCase() === 'get') return;
     setTimeout(() => {
       $$('button[type=submit], button:not([type])', form).forEach((b) => {
+        b.dataset.label ??= b.innerHTML;
         b.disabled = true;
-        if (b === e.submitter) b.textContent = 'Menyimpan…';
+        if (b === e.submitter) b.textContent = form.dataset.busy || 'Menyimpan…';
       });
     }, 0);
+  });
+
+  // Tombol "Back" memulihkan halaman dari cache browser: kembalikan tombol ke keadaan semula.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    $$('button[data-label]').forEach((b) => {
+      b.disabled = false;
+      b.innerHTML = b.dataset.label;
+    });
   });
 
   /* ---------- Pencarian langsung (tanpa reload) ---------- */
@@ -215,7 +232,7 @@
         $('.diff-badge', row).hidden = !changed;
         if (changed) diff++;
       });
-      counter.textContent = diff === 0 ? 'Semua sesuai catatan' : `${diff} barang berbeda dari catatan`;
+      counter.textContent = diff === 0 ? 'Semua sesuai' : `${diff} beda`;
     };
     opname.addEventListener('input', update);
     opname.addEventListener('change', update);

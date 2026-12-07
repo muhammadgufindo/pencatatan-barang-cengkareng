@@ -29,7 +29,7 @@ class UserController extends Controller
 
         User::create($data);
 
-        return back()->with('toast', "✅ {$data['name']} bisa masuk sekarang.");
+        return back()->with('toast', "Akun {$data['name']} dibuat");
     }
 
     public function destroy(Request $request, User $user)
@@ -37,6 +37,6 @@ class UserController extends Controller
         abort_if($user->is($request->user()), 422, 'Tidak bisa menghapus akun sendiri.');
         $user->delete();
 
-        return back()->with('toast', "🗑️ Akun {$user->name} dihapus. Riwayatnya tetap tersimpan.");
+        return back()->with('toast', "Akun {$user->name} dihapus");
     }
 }

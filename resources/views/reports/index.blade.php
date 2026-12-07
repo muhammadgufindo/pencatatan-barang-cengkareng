@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Laporan', 'back' => route('more')])
 
 @section('actions')
-    <button class="btn sm soft no-print" onclick="window.print()">🖨️ PDF</button>
+    <button class="circle-btn no-print" onclick="window.print()" aria-label="Cetak / PDF">@include('partials.icon', ['name' => 'printer', 'size' => 18])</button>
 @endsection
 
 @php
@@ -12,24 +12,23 @@
 @endphp
 
 @section('content')
-<form method="get" class="row no-print">
-    <input type="month" name="bulan" class="input grow" value="{{ $month->format('Y-m') }}" max="{{ now()->format('Y-m') }}" aria-label="Bulan laporan" onchange="this.form.submit()">
+<form method="get" class="no-print">
+    <input type="month" name="bulan" class="input" value="{{ $month->format('Y-m') }}" max="{{ now()->format('Y-m') }}" aria-label="Bulan laporan" onchange="this.form.submit()">
 </form>
 
-<div>
-    <p class="small muted bold">Laporan bulan</p>
-    <h2 style="font-size:24px;font-weight:800">{{ $month->translatedFormat('F Y') }}</h2>
-</div>
-
 <div class="stats">
-    <div class="stat"><span class="num">{{ number_format($summary['in'], 0, ',', '.') }}</span><span class="lbl">Unit masuk</span></div>
-    <div class="stat warn"><span class="num">{{ number_format($summary['out'], 0, ',', '.') }}</span><span class="lbl">Unit keluar</span></div>
-    <div class="stat info"><span class="num">{{ $summary['moves'] }}</span><span class="lbl">Pindah / pinjam</span></div>
-    <div class="stat"><span class="num">{{ $summary['checks'] }}</span><span class="lbl">Barang dicek</span></div>
+    <div class="stat hero" style="grid-template-columns:1fr 1fr">
+        <span class="stack" style="gap:14px"><span class="lbl"><i></i>Masuk</span><span class="num">{{ number_format($summary['in'], 0, ',', '.') }}</span></span>
+        <span class="stack" style="gap:14px"><span class="lbl"><i style="background:#8fa8ff"></i>Keluar</span><span class="num">{{ number_format($summary['out'], 0, ',', '.') }}</span></span>
+    </div>
+    <div class="stat"><span class="lbl"><i style="background:var(--accent)"></i>Pindah & pinjam</span><span class="num">{{ $summary['moves'] }}</span></div>
+    <div class="stat"><span class="lbl"><i style="background:var(--ok)"></i>Dicek</span><span class="num">{{ $summary['checks'] }}</span></div>
 </div>
 
 <section class="card">
-    <div class="section-title"><h2>Masuk vs keluar, 6 bulan</h2></div>
+    <div class="sec" style="margin-top:0"><h2>6 bulan</h2>
+        <div class="legend"><span><i></i>Masuk</span><span><i class="out"></i>Keluar</span></div>
+    </div>
     <div class="trend" role="img" aria-label="Grafik barang masuk dan keluar enam bulan terakhir">
         @foreach ($trend as $t)
             <div class="col">
@@ -41,78 +40,58 @@
             </div>
         @endforeach
     </div>
-    <div class="legend" style="margin-top:10px"><span><i></i>Masuk</span><span><i class="out"></i>Keluar</span></div>
 </section>
 
 <section class="card">
-    <div class="section-title"><h2>Paling banyak dipakai</h2></div>
+    <div class="sec" style="margin-top:0"><h2>Paling banyak dipakai</h2></div>
     @forelse ($topUsed as $row)
-        <div class="bars" style="margin-bottom:10px">
-            <div class="bar-row">
-                <span class="ellipsis">{{ $row->item?->fullName() }}</span>
-                <span class="track"><span class="fill warn" style="display:block;width:{{ round($row->total / $topMax * 100) }}%"></span></span>
-                <b>{{ $row->total }} <span class="muted tiny">{{ $row->item?->unit }}</span></b>
-            </div>
+        <div class="bar-row">
+            <span class="ellipsis">{{ $row->item?->fullName() }}</span>
+            <span class="track-bar"><span class="fill" style="width:{{ round($row->total / $topMax * 100) }}%"></span></span>
+            <b>{{ $row->total }}</b>
         </div>
     @empty
-        <p class="small muted">Belum ada barang keluar bulan ini.</p>
+        <p class="small muted">Belum ada.</p>
     @endforelse
 </section>
 
 <section class="card">
-    <div class="section-title"><h2>Pemakaian per ruangan</h2></div>
+    <div class="sec" style="margin-top:0"><h2>Per ruangan</h2></div>
     @forelse ($byRoom as $row)
-        <div class="bars" style="margin-bottom:10px">
-            <div class="bar-row">
-                <span class="ellipsis">{{ $row->toLocation?->name }}</span>
-                <span class="track"><span class="fill" style="display:block;width:{{ round($row->total / $roomMax * 100) }}%"></span></span>
-                <b>{{ $row->total }} <span class="muted tiny">({{ $row->times }}×)</span></b>
-            </div>
+        <div class="bar-row">
+            <span class="ellipsis">{{ $row->toLocation?->name }}</span>
+            <span class="track-bar"><span class="fill accent" style="width:{{ round($row->total / $roomMax * 100) }}%"></span></span>
+            <b>{{ $row->total }}</b>
         </div>
     @empty
-        <p class="small muted">Belum ada pengambilan yang dicatat tujuannya.</p>
+        <p class="small muted">Belum ada.</p>
     @endforelse
 </section>
 
 <section class="card">
-    <div class="section-title"><h2>Kondisi semua barang</h2></div>
-    <div class="bars">
-        @foreach ($conditions as $label => $c)
-            <div class="bar-row">
-                <span>{{ $label }}</span>
-                <span class="track"><span class="fill {{ $c['tone'] === 'ok' ? '' : $c['tone'] }}" style="display:block;width:{{ round($c['total'] / $condMax * 100) }}%"></span></span>
-                <b>{{ $c['total'] }}</b>
-            </div>
-        @endforeach
-    </div>
+    <div class="sec" style="margin-top:0"><h2>Kondisi</h2></div>
+    @foreach ($conditions as $label => $c)
+        <div class="bar-row">
+            <span>{{ $label }}</span>
+            <span class="track-bar"><span class="fill {{ $c['tone'] }}" style="width:{{ round($c['total'] / $condMax * 100) }}%"></span></span>
+            <b>{{ $c['total'] }}</b>
+        </div>
+    @endforeach
 </section>
 
-<section class="card stack no-print">
-    <div class="section-title" style="margin:0"><h2>📤 Unduh untuk Excel</h2></div>
-    <a class="btn soft block" href="{{ route('reports.items') }}">Daftar semua barang (.csv)</a>
-    <a class="btn soft block" href="{{ route('reports.movements', ['bulan' => $month->format('Y-m')]) }}">Riwayat {{ $month->translatedFormat('F Y') }} (.csv)</a>
+<section class="card flush list menu no-print">
+    <a class="li" href="{{ route('reports.items') }}"><span class="ic">@include('partials.icon', ['name' => 'download', 'size' => 20])</span><span class="t">Daftar barang <span class="muted small">.csv</span></span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
+    <a class="li" href="{{ route('reports.movements', ['bulan' => $month->format('Y-m')]) }}"><span class="ic">@include('partials.icon', ['name' => 'download', 'size' => 20])</span><span class="t">Riwayat {{ $month->translatedFormat('M Y') }} <span class="muted small">.csv</span></span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
+    <a class="li" href="{{ route('labels.sheet') }}"><span class="ic">@include('partials.icon', ['name' => 'qr', 'size' => 20])</span><span class="t">Cetak semua label</span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
 </section>
 
-<section class="card stack no-print">
-    <div class="section-title" style="margin:0"><h2>🏷️ Cetak label QR</h2></div>
-    <form method="get" action="{{ route('labels.sheet') }}" class="row">
-        <select name="ruangan" class="input grow" aria-label="Ruangan">
-            <option value="">Semua barang</option>
-            @foreach ($locations as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
-        </select>
-        <button class="btn primary">Buka</button>
-    </form>
-</section>
-
-<section class="card stack no-print">
-    <div class="section-title" style="margin:0"><h2>📥 Pindahan dari spreadsheet lama</h2></div>
-    <p class="small muted">Simpan spreadsheet lama sebagai CSV dengan kolom seperti template, lalu unggah. Kategori & ruangan yang belum ada dibuat otomatis.</p>
-    <a class="btn sm block" href="{{ route('reports.template') }}">Unduh template CSV</a>
+<section class="card stack on-white no-print">
+    <div class="sec" style="margin:0"><h2>Impor spreadsheet lama</h2><a href="{{ route('reports.template') }}">Template</a></div>
     <form method="post" action="{{ route('reports.import') }}" enctype="multipart/form-data" class="stack">
         @csrf
-        <input type="file" name="file" accept=".csv,text/csv" class="input" required>
+        <label class="btn soft block file-btn">@include('partials.icon', ['name' => 'clip', 'size' => 18]) <span data-filename>Pilih file CSV</span><input type="file" name="file" accept=".csv,text/csv" required aria-label="File CSV"></label>
         @error('file') <span class="error">{{ $message }}</span> @enderror
-        <button class="btn primary block">Impor</button>
+        <button class="btn dark block">@include('partials.icon', ['name' => 'upload', 'size' => 18]) Impor CSV</button>
     </form>
 </section>
 @endsection
