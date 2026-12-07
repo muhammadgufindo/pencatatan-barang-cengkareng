@@ -10,26 +10,18 @@ Tanpa npm, tanpa Vite, tanpa CDN: CSS & JS ditulis tangan, font di-host sendiri.
 
 ## 🚀 Coba dalam 1 menit
 
-### Opsi A — Docker (paling gampang)
-
-```bash
-git clone https://github.com/muhammadgufindo/inventaris-rt.git
-cd inventaris-rt
-docker compose up --build
-```
-
-Buka **http://localhost:8000**, lalu tekan **"Masuk sebagai Petugas"**. Database MySQL 8.4 dan data demo terisi otomatis.
-
-### Opsi B — Tanpa Docker (PHP 8.3 + MySQL)
+Butuh: **PHP 8.3+**, **Composer**, dan **MySQL 8** (atau MariaDB). Tidak perlu Node/npm.
 
 ```bash
 git clone https://github.com/muhammadgufindo/inventaris-rt.git
 cd inventaris-rt
 cp .env.example .env          # sesuaikan DB_USERNAME / DB_PASSWORD
-mysql -uroot -e "CREATE DATABASE inventaris_rt"
-composer setup                # install + key + migrate:fresh --seed
+mysql -uroot -p -e "CREATE DATABASE inventaris_rt"
+composer setup                # install + key + migrate:fresh --seed (data demo)
 php artisan serve --host=0.0.0.0
 ```
+
+Buka **http://localhost:8000**, lalu tekan **"Masuk sebagai Petugas"**.
 
 Ingin mencoba dari HP? Sambungkan HP ke Wi-Fi yang sama, lalu buka `http://IP-LAPTOP:8000`.
 
@@ -97,7 +89,7 @@ Di halaman masuk juga ada tombol **"Masuk sebagai …"**, jadi tidak perlu menge
 php artisan test            # 11 feature test (SQLite in-memory, cepat)
 ```
 
-Test yang sama juga sudah dijalankan di **MySQL 8.4** (lihat `PENGERJAAN.txt`). Yang diuji: login demo, jepret + foto, stok tidak bisa minus, pinjam/kembali + jejak lokasi, cek ruangan, varian, impor CSV, ekspor & label QR, scan kode, hak akses admin, dan pencarian live.
+Test yang sama juga sudah dijalankan di **MySQL 8.4** dan **MariaDB 11.7** (lihat `PENGERJAAN.txt`). Yang diuji: login demo, jepret + foto, stok tidak bisa minus, pinjam/kembali + jejak lokasi, cek ruangan, varian, impor CSV, ekspor & label QR, scan kode, hak akses admin, dan pencarian live.
 
 ## 🗂️ Struktur singkat
 

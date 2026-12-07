@@ -15,14 +15,15 @@ RINGKASAN
   Solusi  : satu aplikasi web di HP. Tekan tombol kamera → foto → isi nama
             → simpan. Foto, data, stok, lokasi, dan riwayat ada di satu tempat.
 
-  Stack sesuai aturan: Laravel 13, PHP 8.3, MySQL 8.4.
-  Cara demo tercepat : docker compose up --build → http://localhost:8000
-                       → tekan "Masuk sebagai Petugas" (detail di README.md)
+  Stack sesuai aturan: Laravel 13, PHP 8.3, MySQL 8 (juga jalan di MariaDB).
+  Cara demo : cp .env.example .env → composer setup → php artisan serve
+              → buka http://localhost:8000 → tekan "Masuk sebagai Petugas"
+              (detail di README.md)
 
 
 ALAT AI YANG DIPAKAI
   - Claude Code (CLI agent dari Anthropic) dengan model Claude Opus 5.5,
-    dijalankan di terminal macOS. Seluruh kode, test, seeder, Docker, README,
+    dijalankan di terminal macOS. Seluruh kode, test, seeder, README,
     dan file ini ditulis oleh AI lewat percakapan dengan saya.
   - Peran saya: menentukan arah produk, memberi keputusan, dan meninjau hasil.
 
@@ -41,8 +42,8 @@ ALUR PENGERJAAN (vibe coding)
          (pengurangan kolom UNSIGNED → "out of range" di MySQL). Sudah diperbaiki.
        - "Tanpa tata cara panjang": tombol besar, pilih bukan ketik,
          istilah sehari-hari, akun demo satu tap.
-       - "Mudah ditest/didemo": Docker satu perintah, seeder realistis
-         dengan riwayat 5 bulan, tombol masuk demo.
+       - "Mudah ditest/didemo": cukup `composer setup` (tanpa npm), seeder
+         realistis dengan riwayat 5 bulan, tombol masuk demo.
   3. Ide tambahan di tengah jalan (dari saya, dikerjakan AI):
        - "Barang bisa beda ukuran dan model" → kolom ukuran & merek/model,
          stok per varian, tombol "+ Varian lain".
@@ -53,7 +54,7 @@ ALUR PENGERJAAN (vibe coding)
      opname sederhana), impor dari spreadsheet lama, laporan + ekspor
      Excel, PWA, kompres foto di HP sebelum upload.
   5. Verifikasi oleh AI (bukan sekadar "kodenya jadi"):
-       - 11 feature test PHPUnit, lulus di SQLite dan di MySQL 8.4.
+       - 11 feature test PHPUnit, lulus di SQLite, MySQL 8.4, dan MariaDB 11.7.
        - Smoke test semua halaman lewat HTTP.
        - Uji end-to-end di Chrome (Playwright, viewport HP 390 px): tap
          Jepret → foto masuk form → simpan & lanjut; pencarian live;
@@ -63,7 +64,6 @@ ALUR PENGERJAAN (vibe coding)
          diperbaiki: halaman melebar dari layar, judul dobel, kelas CSS
          bentrok, dan tombol Simpan yang diam karena field tersembunyi
          bersifat wajib.
-       - Docker compose diuji build & jalan di server Linux.
 
 
 KEPUTUSAN TEKNIS SINGKAT
