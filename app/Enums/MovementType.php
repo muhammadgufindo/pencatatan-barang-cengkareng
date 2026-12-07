@@ -12,6 +12,7 @@ enum MovementType: string
     case Opname = 'opname';
     case Pinjam = 'pinjam';
     case Kembali = 'kembali';
+    case Koreksi = 'koreksi';
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum MovementType: string
             self::Opname => 'Cek ruangan',
             self::Pinjam => 'Dipinjam',
             self::Kembali => 'Dikembalikan',
+            self::Koreksi => 'Koreksi',
         };
     }
 
@@ -44,6 +46,7 @@ enum MovementType: string
             self::Opname => 'check-list',
             self::Pinjam => 'loan',
             self::Kembali => 'return',
+            self::Koreksi => 'edit',
         };
     }
 }

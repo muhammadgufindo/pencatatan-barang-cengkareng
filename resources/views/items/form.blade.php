@@ -27,10 +27,10 @@
 
     <div class="field">
         <label for="name">Nama</label>
-        <input class="input @error('name') invalid @enderror" id="name" name="name" value="{{ old('name', $item->name) }}" placeholder="Kursi roda" list="item-names" autocomplete="off" required maxlength="120" enterkeyhint="next">
-        <datalist id="item-names">
-            @foreach (\App\Models\Item::query()->distinct()->orderBy('name')->limit(300)->pluck('name') as $n)<option value="{{ $n }}">@endforeach
-        </datalist>
+        <div class="suggest-wrap">
+            <input class="input @error('name') invalid @enderror" id="name" name="name" value="{{ old('name', $item->name) }}" placeholder="Kursi roda" autocomplete="off" required maxlength="120" enterkeyhint="next" data-suggest="{{ route('items.suggest') }}" @if($item->exists) data-except="{{ $item->id }}" @endif>
+            <div class="suggest" hidden role="listbox"></div>
+        </div>
         @error('name') <span class="error">{{ $message }}</span> @enderror
     </div>
 
@@ -42,6 +42,14 @@
         <div class="field">
             <label for="brand_model">Merek <span class="opt">· opsional</span></label>
             <input class="input" id="brand_model" name="brand_model" value="{{ old('brand_model', $item->brand_model) }}" placeholder="GEA" maxlength="80">
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="barcode">Barcode kemasan <span class="opt">· opsional</span></label>
+        <div class="row">
+            <input class="input grow code" id="barcode" name="barcode" value="{{ old('barcode', $item->barcode) }}" placeholder="Scan atau ketik" maxlength="64" inputmode="numeric" style="font-size:16px">
+            <button type="button" class="circle-btn dark" style="width:54px;height:54px" data-open="sheet-barcode" aria-label="Scan barcode">@include('partials.icon', ['name' => 'scan', 'size' => 22])</button>
         </div>
     </div>
 
@@ -97,6 +105,18 @@
         @include('partials.stepper', ['name' => 'min_stock', 'value' => old('min_stock', $item->min_stock ?? 0), 'required' => false])
     </div>
 
+    <div class="grid-2">
+        <div class="field">
+            <label for="unit_price">Harga / satuan <span class="opt">· opsional</span></label>
+            <div class="money"><span>Rp</span><input class="input @error('unit_price') invalid @enderror" type="number" inputmode="numeric" min="0" step="1" id="unit_price" name="unit_price" value="{{ old('unit_price', $item->unit_price !== null ? (int) $item->unit_price : '') }}" placeholder="0"></div>
+        </div>
+        <div class="field" data-only-type="habis_pakai">
+            <label for="expires_at">Kedaluwarsa <span class="opt">· opsional</span></label>
+            <input class="input @error('expires_at') invalid @enderror" type="date" id="expires_at" name="expires_at" value="{{ old('expires_at', $item->expires_at?->toDateString()) }}">
+        </div>
+    </div>
+    @error('unit_price') <span class="error">{{ $message }}</span> @enderror
+
     @if ($creating)
         <div class="field">
             <span class="lbl">Kondisi</span>
@@ -112,6 +132,14 @@
         <summary>@include('partials.icon', ['name' => 'plus', 'size' => 16]) Catatan</summary>
         <textarea class="input" name="notes" maxlength="1000" placeholder="No. seri, garansi…" style="margin-top:10px">{{ old('notes', $item->notes) }}</textarea>
     </details>
+
+    <dialog class="sheet" id="sheet-barcode" aria-label="Scan barcode" data-scan-into="barcode">
+        <div class="sheet-handle"></div>
+        <div class="sheet-body">
+            <div class="sheet-head"><h3>Scan barcode</h3><button type="button" class="circle-btn" data-close aria-label="Tutup">@include('partials.icon', ['name' => 'close', 'size' => 18])</button></div>
+            @include('partials.scanner', ['hint' => 'Arahkan ke barcode di kemasan'])
+        </div>
+    </dialog>
 
     <div class="sticky-submit">
         @if ($creating)

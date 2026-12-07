@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\Movement;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 
 class ReportController extends Controller
 {
-    private const IMPORT_COLUMNS = ['nama', 'ukuran', 'merek_model', 'kategori', 'ruangan', 'jenis', 'jumlah', 'satuan', 'stok_minimum', 'kondisi', 'catatan'];
+    private const IMPORT_COLUMNS = ['nama', 'ukuran', 'merek_model', 'barcode', 'kategori', 'ruangan', 'jenis', 'jumlah', 'satuan', 'stok_minimum', 'harga_satuan', 'kedaluwarsa', 'kondisi', 'catatan'];
 
     public function index(Request $request)
     {
@@ -46,8 +47,23 @@ class ReportController extends Controller
 
         $conditions = Item::query()->select('condition', DB::raw('COUNT(*) as total'))->groupBy('condition')->pluck('total', 'condition');
 
+        $spent = (float) Movement::where('type', MovementType::Masuk)->whereBetween('created_at', $range)
+            ->sum(DB::raw('qty_change * COALESCE(unit_price, 0)'));
+        $valueByCategory = Item::query()
+            ->join('categories', 'categories.id', '=', 'items.category_id')
+            ->whereNull('items.deleted_at')
+            ->groupBy('categories.name')
+            ->selectRaw('categories.name as name, SUM(items.stock * COALESCE(items.unit_price, 0)) as total')
+            ->orderByDesc('total')
+            ->pluck('total', 'name')
+            ->map(fn ($v) => (float) $v)
+            ->filter();
+
         return view('reports.index', [
             'month' => $month,
+            'stockValue' => (float) Item::query()->sum(DB::raw('stock * COALESCE(unit_price, 0)')),
+            'spent' => $spent,
+            'valueByCategory' => $valueByCategory,
             'summary' => [
                 'in' => $sumOf(MovementType::Masuk, $range),
                 'out' => $sumOf(MovementType::Keluar, $range),
@@ -66,11 +82,12 @@ class ReportController extends Controller
     {
         $rows = Item::with(['category', 'location'])->orderBy('name')->lazy();
 
-        return $this->csv('barang-rt-'.now()->format('Y-m-d').'.csv', ['kode', ...self::IMPORT_COLUMNS, 'status_pinjam', 'dicatat'], function ($out) use ($rows) {
+        return $this->csv('barang-rt-'.now()->format('Y-m-d').'.csv', ['kode', ...self::IMPORT_COLUMNS, 'nilai_stok', 'status_pinjam', 'dicatat'], function ($out) use ($rows) {
             foreach ($rows as $i) {
                 fputcsv($out, [
-                    $i->code, $i->name, $i->size, $i->brand_model, $i->category->name, $i->location->name, $i->type->label(),
-                    $i->stock, $i->unit, $i->min_stock, $i->condition->label(), $i->notes,
+                    $i->code, $i->name, $i->size, $i->brand_model, $i->barcode, $i->category->name, $i->location->name, $i->type->label(),
+                    $i->stock, $i->unit, $i->min_stock, $i->unit_price !== null ? (int) $i->unit_price : '', $i->expires_at?->format('Y-m-d'),
+                    $i->condition->label(), $i->notes, $i->stockValue() !== null ? (int) $i->stockValue() : '',
                     $i->isOnLoan() ? "Dipinjam {$i->loan_borrower}" : '', $i->created_at->format('Y-m-d H:i'),
                 ], ';');
             }
@@ -84,11 +101,11 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$month->startOfMonth(), $month->endOfMonth()])
             ->oldest('created_at')->lazy();
 
-        return $this->csv('riwayat-rt-'.$month->format('Y-m').'.csv', ['waktu', 'kode', 'barang', 'jenis', 'perubahan', 'stok_setelah', 'dari', 'ke', 'penerima', 'catatan', 'petugas'], function ($out) use ($rows) {
+        return $this->csv('mutasi-rt-'.$month->format('Y-m').'.csv', ['waktu', 'kode', 'barang', 'jenis', 'perubahan', 'stok_setelah', 'harga_satuan', 'dari', 'ke', 'penerima', 'catatan', 'petugas'], function ($out) use ($rows) {
             foreach ($rows as $m) {
                 fputcsv($out, [
                     $m->created_at->format('Y-m-d H:i'), $m->item?->code, $m->item?->fullName(), $m->type->label(),
-                    $m->qty_change, $m->stock_after, $m->fromLocation?->name, $m->toLocation?->name, $m->handler, $m->note, $m->user?->name,
+                    $m->qty_change, $m->stock_after, $m->unit_price !== null ? (int) $m->unit_price : '', $m->fromLocation?->name, $m->toLocation?->name, $m->handler, $m->note, $m->user?->name,
                 ], ';');
             }
         });
@@ -97,8 +114,8 @@ class ReportController extends Controller
     public function template()
     {
         return $this->csv('template-impor-barang.csv', self::IMPORT_COLUMNS, function ($out) {
-            fputcsv($out, ['Kursi roda', '', 'GEA FS809', 'Alat Medis Umum', 'IGD', 'aset', 4, 'unit', '', 'baik', 'Dari spreadsheet lama'], ';');
-            fputcsv($out, ['Sarung tangan nitril', 'M', 'Sensi', 'Kebersihan', 'Gudang Umum', 'habis pakai', 12, 'dus', 5, 'baik', ''], ';');
+            fputcsv($out, ['Kursi roda', '', 'GEA FS809', '', 'Alat Medis Umum', 'IGD', 'aset', 4, 'unit', '', 1850000, '', 'baik', 'Dari spreadsheet lama'], ';');
+            fputcsv($out, ['Sarung tangan nitril', 'M', 'Sensi', '8991234567891', 'Kebersihan', 'Gudang Umum', 'habis pakai', 12, 'dus', 5, 65000, '2027-08-31', 'baik', ''], ';');
         });
     }
 
@@ -140,6 +157,9 @@ class ReportController extends Controller
                     'name' => Str::limit($name, 120, ''),
                     'size' => Str::limit(trim((string) ($row['ukuran'] ?? '')), 40, '') ?: null,
                     'brand_model' => Str::limit(trim((string) ($row['merek_model'] ?? '')), 80, '') ?: null,
+                    'barcode' => Str::limit(trim((string) ($row['barcode'] ?? '')), 64, '') ?: null,
+                    'unit_price' => is_numeric($price = str_replace(['Rp', '.', ' '], '', (string) ($row['harga_satuan'] ?? ''))) ? (float) $price : null,
+                    'expires_at' => $type === ItemType::HabisPakai && strtotime((string) ($row['kedaluwarsa'] ?? '')) ? Carbon::parse($row['kedaluwarsa'])->toDateString() : null,
                     'category_id' => Category::firstOrCreate(['name' => trim((string) ($row['kategori'] ?? '')) ?: 'Lain-lain'])->id,
                     'location_id' => Location::firstOrCreate(['name' => trim((string) ($row['ruangan'] ?? '')) ?: 'Gudang Umum'])->id,
                     'type' => $type,

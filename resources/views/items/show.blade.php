@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => $item->code, 'back' => url()->previous() !== url()->current() ? url()->previous() : route('items.index')])
 
 @section('actions')
-    <a href="{{ route('items.edit', $item) }}" class="circle-btn" aria-label="Ubah">@include('partials.icon', ['name' => 'edit', 'size' => 18])</a>
+    <a href="{{ route('items.edit', $item) }}" class="circle-btn" aria-label="Ubah data barang">@include('partials.icon', ['name' => 'edit', 'size' => 18])</a>
 @endsection
 
 @php
@@ -12,7 +12,7 @@
 @endphp
 
 @section('content')
-@include('partials.media', ['item' => $item, 'class' => 'hero-media', 'pill' => true, 'iconSize' => 88, 'iconStroke' => 1])
+@include('partials.media', ['item' => $item, 'class' => 'hero-media', 'iconSize' => 88, 'iconStroke' => 1])
 
 <div class="stack" style="gap:8px">
     <h2 class="title-xl">{{ $item->name }}</h2>
@@ -20,24 +20,38 @@
     <div class="row wrap" style="gap:8px">
         <a href="{{ route('locations.show', $item->location) }}" class="where">@include('partials.icon', ['name' => 'pin', 'size' => 16]){{ $item->location->name }}</a>
         <span class="pill plain">{{ $item->category->name }}</span>
-        <span class="pill {{ $item->condition->tone() }}">{{ $item->condition->label() }}</span>
+        <span class="pill plain">{{ $item->type === \App\Enums\ItemType::Aset ? 'Aset' : 'Habis pakai' }}</span>
     </div>
 </div>
+
+@if ($item->condition->needsAttention())
+    <div class="banner {{ $item->condition->tone() }}">
+        @include('partials.icon', ['name' => 'wrench', 'size' => 20])
+        <span class="grow">Kondisi: {{ $item->condition->label() }}
+            @if ($lastCondition)
+                <span class="s" style="display:block">{{ $lastCondition->note ? $lastCondition->note.' · ' : '' }}dilaporkan {{ $lastCondition->user?->firstName() }} {{ $lastCondition->created_at->translatedFormat('j M') }}</span>
+            @endif
+        </span>
+        <button class="btn sm" data-open="sheet-kondisi">Ubah</button>
+    </div>
+@endif
 
 @if ($item->isOnLoan())
     <div class="banner {{ $item->isLoanOverdue() ? 'bad' : 'info' }}">
         @include('partials.icon', ['name' => 'loan', 'size' => 20])
-        <span class="grow">{{ $item->loan_borrower }}
+        <span class="grow">Dipinjam {{ $item->loan_borrower }} di {{ $item->location->name }}
             <span class="s" style="display:block">
-                @if ($item->isLoanOverdue()) Telat {{ (int) $item->loan_due_at->diffInDays(today()) }} hari
-                @elseif ($item->loan_due_at) Kembali {{ $item->loan_due_at->translatedFormat('j M') }}
-                @else Sejak {{ $item->loaned_at->translatedFormat('j M') }} @endif
+                Sejak {{ $item->loaned_at->translatedFormat('j M') }}
+                @if ($item->loan_due_at) · harus kembali ke {{ $item->loanHome?->name }} {{ $item->loan_due_at->translatedFormat('j M') }} @endif
+                @if ($item->isLoanOverdue()) · <b>telat {{ (int) $item->loan_due_at->diffInDays(today()) }} hari</b> @endif
             </span>
         </span>
         <button class="btn sm dark" data-open="sheet-kembali">Kembali</button>
     </div>
 @endif
 
+<section>
+    <div class="sec"><h2>Stok & mutasi</h2><a href="{{ route('movements.index', ['barang' => $item->code]) }}">Riwayat</a></div>
 <div class="card">
     <div class="qty-card">
         <div>
@@ -48,26 +62,59 @@
             <span class="pill {{ $item->isLow() ? 'warn' : 'ok' }}">min {{ $item->min_stock }}</span>
         @endif
     </div>
+    @php
+        $daysLeft = $item->daysLeft();
+    @endphp
+    <div class="facts">
+        @if ($item->isConsumable())
+            <div><span>Perkiraan habis</span><b class="{{ $daysLeft !== null && $daysLeft <= 7 ? 'warn' : '' }}">{{ $daysLeft === null ? '—' : ($daysLeft === 0 ? 'Hari ini' : '±'.$daysLeft.' hari') }}</b></div>
+            <div><span>Pemakaian</span><b>{{ $item->dailyUsage() > 0 ? rtrim(rtrim(number_format($item->dailyUsage(), 1, ',', '.'), '0'), ',').'/hari' : '—' }}</b></div>
+        @endif
+        <div><span>Harga</span><b>{{ $item->unit_price !== null ? rupiah($item->unit_price) : '—' }}</b></div>
+        <div><span>Nilai stok</span><b>{{ $item->stockValue() !== null ? rupiah($item->stockValue()) : '—' }}</b></div>
+        @if ($item->expires_at)
+            <div><span>Kedaluwarsa</span><b class="{{ $item->isExpired() ? 'bad' : ($item->expiresSoon() ? 'warn' : '') }}">{{ $item->expires_at->translatedFormat('j M Y') }}</b></div>
+        @endif
+    </div>
     <div class="qty-btns">
         <button class="btn line" data-open="sheet-keluar" @disabled($item->stock === 0)>@include('partials.icon', ['name' => 'out', 'size' => 18]) Keluar</button>
         <button class="btn dark" data-open="sheet-masuk">@include('partials.icon', ['name' => 'in', 'size' => 18]) Masuk</button>
     </div>
+    <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <button data-open="sheet-pindah"><span class="ic">@include('partials.icon', ['name' => 'truck'])</span>Pindah</button>
+        @if ($item->isOnLoan())
+            <button data-open="sheet-kembali"><span class="ic">@include('partials.icon', ['name' => 'return'])</span>Kembali</button>
+        @else
+            <button data-open="sheet-pinjam"><span class="ic">@include('partials.icon', ['name' => 'loan'])</span>Pinjamkan</button>
+        @endif
+        <button data-open="sheet-kondisi"><span class="ic">@include('partials.icon', ['name' => 'wrench'])</span>Kondisi</button>
+        <button data-open="sheet-koreksi"><span class="ic">@include('partials.icon', ['name' => 'edit'])</span>Koreksi</button>
+    </div>
 </div>
+</section>
 
-<div class="card actions">
-    <button data-open="sheet-pindah"><span class="ic">@include('partials.icon', ['name' => 'truck'])</span>Pindah</button>
-    @if ($item->isOnLoan())
-        <button data-open="sheet-kembali"><span class="ic">@include('partials.icon', ['name' => 'return'])</span>Kembali</button>
-    @else
-        <button data-open="sheet-pinjam"><span class="ic">@include('partials.icon', ['name' => 'loan'])</span>Pinjamkan</button>
-    @endif
-    <button data-open="sheet-kondisi"><span class="ic">@include('partials.icon', ['name' => 'wrench'])</span>Kondisi</button>
-    <a href="{{ route('labels.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'qr'])</span>Label</a>
-    <a href="{{ route('items.create', ['dari' => $item->code]) }}"><span class="ic">@include('partials.icon', ['name' => 'layers'])</span>Varian</a>
-    <a href="{{ route('opname.create', $item->location) }}"><span class="ic">@include('partials.icon', ['name' => 'check-list'])</span>Cek ruang</a>
-    <a href="https://wa.me/?text={{ rawurlencode($shareText.' '.route('items.show', $item)) }}" target="_blank" rel="noopener" data-share="{{ $shareText }}" data-share-title="{{ $item->code }}" data-share-url="{{ route('items.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'share'])</span>Bagikan</a>
-    <a href="#riwayat"><span class="ic">@include('partials.icon', ['name' => 'history'])</span>Riwayat</a>
-</div>
+<section>
+    <div class="sec"><h2>Data barang</h2><a href="{{ route('items.edit', $item) }}">Ubah</a></div>
+    <div class="card">
+        <div class="label-card">
+            {!! str_replace('<svg ', '<svg class="qr" ', \App\Support\Qr::svg(route('items.show', $item), 224)) !!}
+            <div class="stack" style="gap:8px">
+                <div>
+                    <div class="tiny muted">Kode barang (SKU)</div>
+                    <div class="code">{{ $item->code }}</div>
+                    @if ($item->barcode) <div class="tiny muted" style="margin-top:4px">Barcode <span class="code" style="font-size:12px;color:var(--ink)">{{ $item->barcode }}</span></div> @endif
+                </div>
+                <a href="{{ route('labels.show', $item) }}" class="btn sm dark">@include('partials.icon', ['name' => 'printer', 'size' => 16]) Cetak label</a>
+            </div>
+        </div>
+        <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+            <a href="{{ route('items.edit', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'edit'])</span>Ubah data</a>
+            <a href="{{ route('items.create', ['dari' => $item->code]) }}"><span class="ic">@include('partials.icon', ['name' => 'layers'])</span>Varian</a>
+            <a href="{{ route('items.stock-card', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'check-list'])</span>Kartu stok</a>
+            <a href="https://wa.me/?text={{ rawurlencode($shareText.' '.route('items.show', $item)) }}" target="_blank" rel="noopener" data-share="{{ $shareText }}" data-share-title="{{ $item->code }}" data-share-url="{{ route('items.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'share'])</span>Bagikan</a>
+        </div>
+    </div>
+</section>
 
 @if ($variants->isNotEmpty())
 <section>
@@ -100,7 +147,7 @@
 </section>
 
 <section id="riwayat">
-    <div class="sec"><h2>Riwayat</h2></div>
+    <div class="sec"><h2>Riwayat mutasi</h2><a href="{{ route('movements.index', ['barang' => $item->code]) }}">Semua</a></div>
     <div class="card" style="padding:6px 16px">
         <div class="feed">
             @foreach ($movements as $m) @include('partials.movement-row') @endforeach
@@ -131,6 +178,14 @@
             <span class="small muted center">{{ $item->unit }}{{ $type === 'keluar' ? ' · tersedia '.$item->stock : '' }}</span>
             @if (old('type') === $type) @error('qty') <span class="error center">{{ $message }}</span> @enderror @endif
         </div>
+        @if ($type === 'masuk')
+            <div class="grid-2">
+                <div class="money"><span>Rp</span><input class="input" type="number" inputmode="numeric" min="0" step="1" name="unit_price" value="{{ old('type') === 'masuk' ? old('unit_price') : ($item->unit_price !== null ? (int) $item->unit_price : '') }}" placeholder="Harga/satuan" aria-label="Harga per satuan"></div>
+                @if ($item->isConsumable())
+                    <input class="input" type="date" name="expires_at" value="{{ old('expires_at') }}" aria-label="Tanggal kedaluwarsa" title="Kedaluwarsa (opsional)">
+                @endif
+            </div>
+        @endif
         @if ($type === 'keluar')
             <select class="input" name="to_location_id" aria-label="Untuk ruangan">
                 <option value="">Untuk ruangan…</option>
@@ -139,7 +194,7 @@
             <input class="input" name="handler" maxlength="80" placeholder="Diterima oleh" value="{{ old('handler') }}" aria-label="Diterima oleh">
         @endif
         <input class="input" name="note" maxlength="255" placeholder="Catatan" value="{{ old('type') === $type ? old('note') : '' }}" aria-label="Catatan">
-        <label class="btn sm soft file-btn">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Foto bukti<input type="file" name="photo" accept="image/*" capture="environment" data-compress></label>
+        @include('partials.photo-attach')
         <button class="btn dark block">Simpan</button>
     </form>
 </dialog>
@@ -177,7 +232,7 @@
             <label for="due-pinjam" class="small muted">Kembali paling lambat</label>
             <input class="input" type="date" id="due-pinjam" name="due_at" min="{{ today()->toDateString() }}" value="{{ old('due_at', today()->addDays(3)->toDateString()) }}">
         </div>
-        <label class="btn sm soft file-btn">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Foto serah terima<input type="file" name="photo" accept="image/*" capture="environment" data-compress></label>
+        @include('partials.photo-attach', ['label' => 'Foto serah terima'])
         <button class="btn dark block">Simpan</button>
     </form>
 </dialog>
@@ -195,6 +250,22 @@
 </dialog>
 @endif
 
+<dialog class="sheet" id="sheet-koreksi" {!! $auto('koreksi') !!} aria-label="Koreksi jumlah">
+    <div class="sheet-handle"></div>
+    <form method="post" action="{{ route('movements.store', $item) }}" class="sheet-body">
+        @csrf <input type="hidden" name="type" value="koreksi">
+        <div class="sheet-head"><h3>Koreksi jumlah</h3>{!! $close !!}</div>
+        <div class="field">
+            @include('partials.stepper', ['name' => 'qty', 'id' => 'qty-koreksi', 'value' => old('type') === 'koreksi' ? old('qty', $item->stock) : $item->stock, 'min' => 0, 'attrs' => 'aria-label="Jumlah sebenarnya"'])
+            <span class="small muted center">Jumlah sebenarnya · tercatat {{ $item->stock }} {{ $item->unit }}</span>
+            @if (old('type') === 'koreksi') @error('qty') <span class="error center">{{ $message }}</span> @enderror @endif
+        </div>
+        <input class="input" name="note" maxlength="255" placeholder="Alasan, mis. salah input kemarin" value="{{ old('type') === 'koreksi' ? old('note') : '' }}" required aria-label="Alasan koreksi">
+        @if (old('type') === 'koreksi') @error('note') <span class="error">{{ $message }}</span> @enderror @endif
+        <button class="btn dark block">Simpan koreksi</button>
+    </form>
+</dialog>
+
 <dialog class="sheet" id="sheet-kondisi" {!! $auto('kondisi') !!} aria-label="Kondisi barang">
     <div class="sheet-handle"></div>
     <form method="post" action="{{ route('movements.store', $item) }}" enctype="multipart/form-data" class="sheet-body">
@@ -206,7 +277,7 @@
             @endforeach
         </div>
         <input class="input" name="note" maxlength="255" placeholder="Apa yang terjadi?" aria-label="Catatan">
-        <label class="btn sm soft file-btn">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Foto<input type="file" name="photo" accept="image/*" capture="environment" data-compress></label>
+        @include('partials.photo-attach', ['label' => 'Foto kondisi'])
         <button class="btn dark block">Simpan</button>
     </form>
 </dialog>

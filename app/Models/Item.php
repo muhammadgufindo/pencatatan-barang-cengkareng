@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Condition;
 use App\Enums\ItemType;
 use App\Enums\MovementType;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-#[Fillable(['name', 'brand_model', 'size', 'category_id', 'location_id', 'type', 'unit', 'stock', 'min_stock', 'condition', 'photo_path', 'notes', 'created_by', 'loan_borrower', 'loan_home_location_id', 'loaned_at', 'loan_due_at'])]
+#[Fillable(['name', 'barcode', 'brand_model', 'size', 'category_id', 'location_id', 'type', 'unit', 'stock', 'min_stock', 'unit_price', 'expires_at', 'condition', 'photo_path', 'notes', 'created_by', 'loan_borrower', 'loan_home_location_id', 'loaned_at', 'loan_due_at'])]
 class Item extends Model
 {
     use SoftDeletes;
@@ -37,6 +38,8 @@ class Item extends Model
             'min_stock' => 'integer',
             'loaned_at' => 'datetime',
             'loan_due_at' => 'date',
+            'unit_price' => 'decimal:2',
+            'expires_at' => 'date',
         ];
     }
 
@@ -129,9 +132,11 @@ class Item extends Model
             $this->isLoanOverdue() => ['Telat kembali', 'bad'],
             $this->condition === Condition::Hilang => ['Hilang', 'bad'],
             $this->condition === Condition::RusakBerat => ['Rusak berat', 'bad'],
+            $this->isExpired() && $this->stock > 0 => ['Kedaluwarsa', 'bad'],
             $this->isOnLoan() => ['Dipinjam', 'info'],
             $this->condition === Condition::RusakRingan => ['Rusak ringan', 'warn'],
             $this->isLow() => ['Menipis', 'warn'],
+            $this->expiresSoon() => ['Exp '.$this->expires_at->translatedFormat('j M'), 'warn'],
             default => null,
         };
     }
@@ -146,10 +151,78 @@ class Item extends Model
         return $this->isConsumable() && $this->stock <= $this->min_stock;
     }
 
-    /** Saran jumlah belanja: isi kembali sampai 2× batas minimum. */
+    public const USAGE_DAYS = 30;
+
+    /** Rentang hari yang ingin "aman" setelah belanja. */
+    public const COVER_DAYS = 14;
+
+    /** Ikutkan jumlah keluar 30 hari terakhir (satu subquery, aman untuk daftar panjang). */
+    public function scopeWithUsage(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'used_recent' => Movement::query()
+                ->selectRaw('COALESCE(SUM(-qty_change), 0)')
+                ->whereColumn('movements.item_id', 'items.id')
+                ->where('type', MovementType::Keluar)
+                ->where('created_at', '>=', now()->subDays(self::USAGE_DAYS)),
+        ]);
+    }
+
+    /** Rata-rata pemakaian per hari selama 30 hari terakhir. */
+    public function dailyUsage(): float
+    {
+        $used = $this->used_recent ?? Movement::query()
+            ->where('item_id', $this->id)
+            ->where('type', MovementType::Keluar)
+            ->where('created_at', '>=', now()->subDays(self::USAGE_DAYS))
+            ->sum(DB::raw('-qty_change'));
+        $this->used_recent = (int) $used;
+
+        return $this->used_recent / self::USAGE_DAYS;
+    }
+
+    /** Perkiraan stok habis dalam berapa hari, null bila tidak ada pemakaian. */
+    public function daysLeft(): ?int
+    {
+        $perDay = $this->dailyUsage();
+
+        return $perDay > 0 ? (int) floor($this->stock / $perDay) : null;
+    }
+
+    /** Akan habis dalam seminggu menurut pola pemakaian, walau belum menyentuh batas minimum. */
+    public function runningOutSoon(): bool
+    {
+        $days = $this->daysLeft();
+
+        return $this->isConsumable() && $days !== null && $days <= 7;
+    }
+
+    /** Saran belanja: cukup untuk 14 hari pemakaian, minimal kembali ke 2× batas minimum. */
     public function restockSuggestion(): int
     {
-        return max(1, $this->min_stock * 2 - $this->stock);
+        $target = max($this->min_stock * 2, (int) ceil($this->dailyUsage() * self::COVER_DAYS));
+
+        return max(1, $target - $this->stock);
+    }
+
+    public function stockValue(): ?float
+    {
+        return $this->unit_price !== null ? $this->stock * (float) $this->unit_price : null;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->lt(today());
+    }
+
+    public function expiresSoon(): bool
+    {
+        return $this->expires_at !== null && $this->stock > 0 && $this->expires_at->lte(today()->addDays(30));
+    }
+
+    public function scopeExpiringSoon(Builder $query): Builder
+    {
+        return $query->whereNotNull('expires_at')->where('stock', '>', 0)->where('expires_at', '<=', today()->addDays(30));
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder
@@ -163,6 +236,7 @@ class Item extends Model
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
             $q->where('name', 'like', $like)
                 ->orWhere('code', 'like', $like)
+                ->orWhere('barcode', $term)
                 ->orWhere('brand_model', 'like', $like)
                 ->orWhere('size', 'like', $like)
                 ->orWhereHas('location', fn (Builder $l) => $l->where('name', 'like', $like));
@@ -183,7 +257,7 @@ class Item extends Model
      * Satu-satunya pintu untuk mengubah stok, lokasi, atau kondisi.
      * Selalu dikunci per baris supaya dua petugas yang mencatat bersamaan tidak saling timpa.
      *
-     * @param  array{qty?: int, to_location_id?: int|null, condition?: string|null, handler?: string|null, due_at?: string|null, note?: string|null, photo_path?: string|null}  $data
+     * @param  array{qty?: int, to_location_id?: int|null, condition?: string|null, handler?: string|null, due_at?: string|null, unit_price?: float|string|null, expires_at?: string|null, note?: string|null, photo_path?: string|null}  $data
      */
     public function record(MovementType $type, ?User $user, array $data = []): Movement
     {
@@ -196,9 +270,22 @@ class Item extends Model
             $to = null;
             $condition = null;
 
+            $price = isset($data['unit_price']) && $data['unit_price'] !== '' ? (float) $data['unit_price'] : null;
+
             switch ($type) {
                 case MovementType::Masuk:
                     $change = $qty;
+                    if ($price !== null) {
+                        $item->unit_price = $price;
+                    }
+                    if (! empty($data['expires_at'])) {
+                        // Simpan kedaluwarsa terdekat: stok lama yang masih ada biasanya kedaluwarsa lebih dulu.
+                        $new = Carbon::parse($data['expires_at']);
+                        $item->expires_at = $item->stock > 0 && $item->expires_at && $item->expires_at->lt($new) ? $item->expires_at : $new;
+                    }
+                    break;
+                case MovementType::Koreksi:
+                    $change = $qty - $item->stock;
                     break;
                 case MovementType::Keluar:
                     if ($qty > $item->stock) {
@@ -261,6 +348,7 @@ class Item extends Model
                 'type' => $type,
                 'qty_change' => $change,
                 'stock_after' => $item->stock,
+                'unit_price' => $type === MovementType::Masuk ? $price : null,
                 'from_location_id' => $from,
                 'to_location_id' => $to,
                 'condition' => $condition,

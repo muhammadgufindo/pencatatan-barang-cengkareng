@@ -11,7 +11,7 @@
     <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/app.css?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
-<body>
+<body data-max-upload="{{ \Illuminate\Http\UploadedFile::getMaxFilesize() }}">
 <div class="app">
     @unless ($bare ?? false)
         <header class="topbar">
@@ -39,19 +39,20 @@
     <nav class="bottom-nav" aria-label="Menu utama">
         <ul>
             <li><a href="{{ route('dashboard') }}" @if($here === 'dashboard') aria-current="page" @endif>@include('partials.icon', ['name' => 'home'])Beranda</a></li>
-            <li><a href="{{ route('items.index') }}" @if(str_starts_with($here, 'items.') && $here !== 'items.create') aria-current="page" @endif>@include('partials.icon', ['name' => 'box'])Barang</a></li>
+            <li><a href="{{ route('items.index') }}" @if(str_starts_with($here, 'items.')) aria-current="page" @endif>@include('partials.icon', ['name' => 'box'])Barang</a></li>
             <li>
-                {{-- Satu tap langsung buka kamera belakang HP --}}
-                <label class="fab" for="quick-cam">
-                    <span class="dot">@include('partials.icon', ['name' => 'camera', 'size' => 26])</span>
-                    Barang Baru
-                </label>
-                <input id="quick-cam" type="file" accept="image/*" capture="environment" class="sr-only" data-target="{{ route('items.create') }}" tabindex="-1">
+                {{-- Aksi harian paling sering: scan label QR di barang --}}
+                <a class="fab" href="{{ route('scan') }}" @if($here === 'scan') aria-current="page" @endif>
+                    <span class="dot">@include('partials.icon', ['name' => 'scan', 'size' => 26])</span>
+                    Scan
+                </a>
             </li>
-            <li><a href="{{ route('scan') }}" @if($here === 'scan') aria-current="page" @endif>@include('partials.icon', ['name' => 'qr'])Cari Label</a></li>
-            <li><a href="{{ route('more') }}" @if(in_array($here, ['more', 'locations.index', 'locations.show', 'reports.index', 'movements.index', 'shopping', 'users.index', 'opname.create'])) aria-current="page" @endif>@include('partials.icon', ['name' => 'grid'])Lainnya</a></li>
+            <li><a href="{{ route('movements.index') }}" @if(str_starts_with($here, 'movements.')) aria-current="page" @endif>@include('partials.icon', ['name' => 'loan'])Mutasi</a></li>
+            <li><a href="{{ route('more') }}" @if(in_array($here, ['more', 'reports.index', 'shopping', 'users.index', 'locations.index', 'locations.show', 'opname.create'])) aria-current="page" @endif>@include('partials.icon', ['name' => 'grid'])Lainnya</a></li>
         </ul>
     </nav>
+    {{-- Tombol "Barang baru" di mana pun cukup <label for="quick-cam">: satu tap langsung kamera belakang HP --}}
+    <input id="quick-cam" type="file" accept="image/*" capture="environment" class="sr-only" data-target="{{ route('items.create') }}" tabindex="-1">
 @endauth
 
 <script src="/js/app.js?v={{ filemtime(public_path('js/app.js')) }}" defer></script>

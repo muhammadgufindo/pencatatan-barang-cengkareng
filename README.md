@@ -39,7 +39,7 @@ Di halaman masuk ada tombol **"Coba sebagai …"**, jadi tidak perlu mengetik, d
 ## ✨ Fitur
 
 **Mencatat barang (inti masalah)**
-- **Satu tap → kamera.** Tombol **Barang Baru** di tengah navigasi langsung membuka kamera belakang HP. Setelah foto diambil, form terbuka dengan foto sudah terpasang.
+- **Satu tap → kamera.** Tombol **Barang baru** (di halaman Barang dan tombol + di Beranda) langsung membuka kamera belakang HP. Setelah foto diambil, form terbuka dengan foto sudah terpasang.
 - **Foto dikecilkan di HP** (±1400 px JPEG) sebelum diunggah: hemat kuota dan cepat di sinyal lemah.
 - **"Simpan & jepret lagi"** untuk mencatat banyak barang beruntun. Ruangan & kategori terakhir diingat otomatis.
 - **Ukuran & merek/model** (mis. sarung tangan S/M/L). Tiap varian punya stok sendiri. Tombol **"+ Varian lain"** menyalin data barang, jadi tinggal ganti ukurannya.
@@ -68,7 +68,7 @@ Di halaman masuk ada tombol **"Coba sebagai …"**, jadi tidak perlu mengetik, d
 
 **Lain-lain**
 - **PWA**: bisa *Tambahkan ke layar utama*, terbuka seperti aplikasi.
-- **Cari Label**: scanner QR di dalam aplikasi (BarcodeDetector bawaan Chrome Android). Kalau browser belum mendukung, ada petunjuk memakai kamera bawaan + input kode manual.
+- **Scan** (tombol tengah navigasi, aksi harian paling sering): kamera scanner langsung menyala. Memakai BarcodeDetector bawaan Chrome Android. Kalau browser belum mendukung, ada petunjuk memakai kamera bawaan + input kode manual.
 - Foto disimpan di disk **privat** dan hanya bisa dibuka setelah login (data aset rumah sakit tidak terbuka untuk umum). Tidak perlu `storage:link`.
 - Seluruh antarmuka berbahasa Indonesia, termasuk pesan validasi.
 

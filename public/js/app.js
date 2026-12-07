@@ -50,14 +50,41 @@
     box.classList.add('has-photo');
     const retake = $('.retake', box);
     if (retake) retake.hidden = false;
+    const clear = $('.attach-clear', box);
+    if (clear) clear.hidden = false;
   }
+
+  // Hapus lampiran foto sebelum disimpan.
+  document.addEventListener('click', (e) => {
+    const clear = e.target.closest('.attach-clear');
+    if (!clear) return;
+    e.preventDefault();
+    const box = clear.closest('.photo-pick');
+    $('input[type=file]', box).value = '';
+    $('img', box)?.remove();
+    box.classList.remove('has-photo');
+    clear.hidden = true;
+    $('.retake', box).hidden = true;
+  });
+
+  // Batas upload server (upload_max_filesize), supaya foto kebesaran ditolak sebelum dikirim.
+  const MAX_UPLOAD = Number(document.body.dataset.maxUpload) || 2 * 1024 * 1024;
+  const tooBig = (file) => {
+    if (file.size <= MAX_UPLOAD) return false;
+    alert(`Foto terlalu besar (${(file.size / 1048576).toFixed(1)} MB, maks ${(MAX_UPLOAD / 1048576).toFixed(0)} MB). Coba foto ulang lewat kamera aplikasi.`);
+    return true;
+  };
 
   $$('input[type=file][data-compress]').forEach((input) => {
     input.addEventListener('change', async () => {
       const file = input.files[0];
       if (!file) return;
-      showPreview(input, file);
       const small = await compress(file);
+      if (tooBig(small)) {
+        input.value = '';
+        return;
+      }
+      showPreview(input, small);
       if (small !== file) setInputFile(input, small);
     });
   });
@@ -70,6 +97,10 @@
       if (!file) return;
       const formInput = $('#photo-input');
       const small = await compress(file);
+      if (tooBig(small)) {
+        quickCam.value = '';
+        return;
+      }
       if (formInput) {
         // Sudah di halaman tambah barang: langsung isi foto di form.
         setInputFile(formInput, small);
@@ -114,6 +145,126 @@
     const name = label && $('[data-filename]', label);
     if (name && e.target.files[0]) name.textContent = e.target.files[0].name;
   });
+
+  /* ---------- Saran nama barang (pengganti <datalist>) ---------- */
+  $$('input[data-suggest]').forEach((input) => {
+    const box = input.closest('.suggest-wrap').querySelector('.suggest');
+    let timer;
+    let ctrl;
+    const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const close = () => { box.hidden = true; };
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) return close();
+      timer = setTimeout(async () => {
+        ctrl?.abort();
+        ctrl = new AbortController();
+        const params = new URLSearchParams({ q });
+        if (input.dataset.except) params.set('except', input.dataset.except);
+        try {
+          const list = await (await fetch(`${input.dataset.suggest}?${params}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } })).json();
+          if (!list.length) {
+            if (input.hasAttribute('data-pick')) {
+              box.innerHTML = '<div class="hd">Tidak ada barang yang cocok</div>';
+              box.hidden = false;
+              return;
+            }
+            return close();
+          }
+          if (input.hasAttribute('data-pick')) {
+            box.innerHTML = list.map((it, i) => `
+              <button type="button" class="opt pick" data-i="${i}">
+                <span class="grow"><b>${esc(it.label)}</b><span>${esc(it.meta)}</span></span>
+                <span class="small"><b>${it.stock}</b> ${esc(it.unit)}</span>
+              </button>`).join('');
+            $$('[data-i]', box).forEach((b) => b.addEventListener('click', () => { close(); input.dispatchEvent(new CustomEvent('pick', { detail: list[b.dataset.i] })); }));
+            box.hidden = false;
+            return;
+          }
+          box.innerHTML = '<div class="hd">Sudah ada di daftar</div>' + list.map((it) => `
+            <div class="opt">
+              <span class="grow"><b>${esc(it.label)}</b><span>${esc(it.meta)}</span></span>
+              <a href="${esc(it.url)}">Buka</a>
+              <a class="dark" href="${esc(it.variant)}">+ Varian</a>
+            </div>`).join('');
+          box.hidden = false;
+        } catch { /* dibatalkan */ }
+      }, 200);
+    });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.suggest-wrap')) close(); });
+  });
+
+  /* ---------- Form mutasi: field menyesuaikan jenis & barang ---------- */
+  const mform = $('form[data-movement-form]');
+  if (mform) {
+    const code = $('#item-code');
+    const search = $('#item-search');
+    const picked = $('.picked', mform);
+    const picker = $('.picker', mform);
+    const qty = $('#qty');
+    let item = null;
+
+    const sync = () => {
+      const type = $('input[name=type]:checked', mform).value;
+      $$('[data-for]', mform).forEach((el) => {
+        const on = el.dataset.for.split(' ').includes(type);
+        el.hidden = !on;
+        $$('input, select, textarea', el).forEach((i) => { i.disabled = !on; });
+      });
+      $$('label[data-label-keluar], label[data-label-koreksi], label[data-label-pindah], label[data-label-pinjam], label[data-label-kembali]', mform).forEach((l) => {
+        const custom = l.dataset['label' + type.charAt(0).toUpperCase() + type.slice(1)];
+        if (!l.dataset.base) l.dataset.base = l.innerHTML;
+        l.innerHTML = custom || l.dataset.base;
+      });
+      qty.min = type === 'koreksi' ? 0 : 1;
+      qty.max = type === 'keluar' && item ? item.stock : '';
+      if (type === 'koreksi' && item) qty.value = item.stock;
+      else if (Number(qty.value) < 1) qty.value = 1;
+      // Kedaluwarsa hanya relevan untuk barang habis pakai.
+      const exp = $('#expires_at', mform)?.closest('.field');
+      if (exp && type === 'masuk') {
+        exp.hidden = !!item && !item.consumable;
+        $('input', exp).disabled = exp.hidden;
+      }
+      $('#note').required = type === 'koreksi';
+      $('#handler').required = type === 'pinjam';
+      $('#to_location_id').required = type === 'pindah' || type === 'pinjam';
+      // Tidak bisa pindah/pinjam ke ruangan tempat barang sudah berada.
+      $$('#to_location_id option', mform).forEach((o) => { o.disabled = ['pindah', 'pinjam'].includes(type) && item && Number(o.value) === item.location_id; });
+      const warn = $('#pick-warn');
+      const msg = !item ? ''
+        : type === 'kembali' && !item.on_loan ? 'Barang ini tidak sedang dipinjam.'
+        : type === 'pinjam' && item.on_loan ? 'Barang ini masih dipinjam. Catat "Kembali" dulu.'
+        : type === 'keluar' && item.stock === 0 ? 'Stok habis, tidak ada yang bisa dikeluarkan.' : '';
+      warn.textContent = msg;
+      warn.hidden = !msg;
+      $$('button[type=submit]', mform).forEach((b) => { b.disabled = !!msg; });
+    };
+
+    const pick = (it) => {
+      item = it;
+      code.value = it.code;
+      $('[data-p=label]', picked).textContent = it.label;
+      $('[data-p=meta]', picked).textContent = it.meta;
+      $('[data-p=stock]', picked).textContent = it.stock;
+      $('[data-p=unit]', picked).textContent = it.unit;
+      picked.hidden = false;
+      picker.hidden = true;
+      sync();
+    };
+    search.addEventListener('pick', (e) => pick(e.detail));
+    $('[data-unpick]', mform).addEventListener('click', () => {
+      item = null; code.value = ''; picked.hidden = true; picker.hidden = false; search.value = ''; search.focus(); sync();
+    });
+    mform.addEventListener('change', (e) => { if (e.target.name === 'type') sync(); });
+    mform.addEventListener('submit', (e) => {
+      if (!code.value) { e.preventDefault(); e.stopImmediatePropagation(); search.focus(); alert('Pilih barangnya dulu.'); }
+    }, true);
+    if (picked.dataset.item) pick(JSON.parse(picked.dataset.item));
+    sync();
+  }
 
   /* ---------- Stepper − / + ---------- */
   document.addEventListener('click', (e) => {
@@ -218,6 +369,46 @@
     live.addEventListener('submit', (e) => { e.preventDefault(); run(); $('input[type=search]', live)?.blur(); });
   }
 
+  /* ---------- Infinite scroll (gaya feed Instagram) ----------
+   * Elemen [data-next] di ujung daftar: saat terlihat, halaman berikutnya diambil dan
+   * isinya disisipkan. Tanpa JS tetap jadi tombol "Muat lagi" biasa. */
+  const feedObserver = 'IntersectionObserver' in window && new IntersectionObserver((entries) => {
+    entries.forEach((entry) => { if (entry.isIntersecting) loadNext(entry.target); });
+  }, { rootMargin: '600px 0px' });
+
+  async function loadNext(trigger) {
+    if (trigger.classList.contains('loading')) return;
+    trigger.classList.add('loading');
+    trigger.textContent = 'Memuat…';
+    feedObserver?.unobserve(trigger);
+    try {
+      const html = await (await fetch(trigger.dataset.next, { headers: { 'X-Append': '1' } })).text();
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      // Judul tanggal yang sama dengan yang terakhir tampil tidak diulang (daftar mutasi).
+      const firstDay = tpl.content.querySelector('.day');
+      const lastDay = [...trigger.parentElement.querySelectorAll('.day')].pop();
+      if (firstDay && lastDay && firstDay.textContent === lastDay.textContent) firstDay.remove();
+      trigger.replaceWith(tpl.content);
+      watchFeed();
+    } catch {
+      trigger.classList.remove('loading');
+      trigger.textContent = 'Muat lagi';
+    }
+  }
+
+  function watchFeed() {
+    $$('[data-next]').forEach((el) => {
+      if (el.dataset.watched) return;
+      el.dataset.watched = '1';
+      el.addEventListener('click', (e) => { e.preventDefault(); loadNext(el); });
+      feedObserver?.observe(el);
+    });
+  }
+  watchFeed();
+  // Hasil pencarian live juga bisa punya pemicu baru.
+  new MutationObserver(watchFeed).observe(document.body, { childList: true, subtree: true });
+
   /* ---------- Cek ruangan: hitung yang berbeda dari catatan ---------- */
   const opname = $('form[data-opname]');
   if (opname) {
@@ -263,46 +454,192 @@
     navigator.share({ title: btn.dataset.shareTitle, text: btn.dataset.share, url: btn.dataset.shareUrl }).catch(() => {});
   });
 
-  /* ---------- Scanner QR (BarcodeDetector bawaan Chrome Android) ---------- */
-  const scanner = $('#scanner');
-  if (scanner) {
-    const video = $('video', scanner);
-    const status = $('#scan-status');
-    const startBtn = $('#scan-start');
-    const supported = 'BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia;
-    if (!supported) {
-      $('#scan-fallback').hidden = false;
-      startBtn.hidden = true;
-    }
-    startBtn?.addEventListener('click', async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-        video.srcObject = stream;
-        await video.play();
-        startBtn.hidden = true;
-        $$('.frame, .laser', scanner).forEach((el) => { el.hidden = false; });
-        status.textContent = 'Arahkan ke label QR…';
-        const detector = new BarcodeDetector({ formats: ['qr_code'] });
-        const tick = async () => {
-          try {
-            const codes = await detector.detect(video);
-            if (codes.length) {
-              navigator.vibrate?.(60);
-              status.textContent = 'Ketemu! Membuka…';
-              stream.getTracks().forEach((t) => t.stop());
-              location.href = scanner.dataset.find + '?kode=' + encodeURIComponent(codes[0].rawValue);
-              return;
-            }
-          } catch { /* frame belum siap */ }
-          requestAnimationFrame(tick);
-        };
-        tick();
-      } catch {
-        status.textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera, atau ketik kodenya di bawah.';
-        $('#scan-fallback').hidden = false;
-      }
+  /* ---------- Scanner QR & barcode ----------
+   * 1) Kamera live (hanya HTTPS/localhost). Pembaca: BarcodeDetector bawaan browser, atau ZXing (lokal) bila tidak ada.
+   * 2) "Foto label": potret pakai kamera HP biasa, kode dibaca dari foto. Jalan di http & iPhone.
+   * 3) Ketik kode.
+   */
+  const SCAN_FORMATS = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'];
+  const canLive = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+  let decoderPromise;
+
+  function loadZXing() {
+    return new Promise((resolve, reject) => {
+      if (window.ZXing) return resolve(window.ZXing);
+      const s = document.createElement('script');
+      s.src = '/js/vendor/zxing.min.js';
+      s.onload = () => resolve(window.ZXing);
+      s.onerror = reject;
+      document.head.append(s);
     });
   }
+
+  // Mengembalikan fungsi decode(sumber) → teks kode atau null. Sumber: <video>, <img>, atau ImageBitmap.
+  function getDecoder() {
+    return decoderPromise ??= (async () => {
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await BarcodeDetector.getSupportedFormats();
+          const formats = SCAN_FORMATS.filter((f) => supported.includes(f));
+          if (formats.includes('qr_code')) {
+            const detector = new BarcodeDetector({ formats });
+            return async (src) => (await detector.detect(src))[0]?.rawValue ?? null;
+          }
+        } catch { /* lanjut ke ZXing */ }
+      }
+      const Z = await loadZXing();
+      const hints = new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39]);
+      hints.set(Z.DecodeHintType.TRY_HARDER, true);
+      const reader = new Z.MultiFormatReader();
+      reader.setHints(hints);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      return async (src) => {
+        const w = src.videoWidth || src.naturalWidth || src.width;
+        const h = src.videoHeight || src.naturalHeight || src.height;
+        if (!w || !h) return null;
+        const scale = Math.min(1, 1600 / Math.max(w, h));
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+        try {
+          return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)))).getText();
+        } catch {
+          return null;
+        }
+      };
+    })();
+  }
+
+  async function decodeFile(file) {
+    const decode = await getDecoder();
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+    const text = await decode(img);
+    URL.revokeObjectURL(img.src);
+    return text;
+  }
+
+  // Satu komponen [data-scanner]; onCode dipanggil sekali saat kode terbaca.
+  function setupScanner(root, onCode) {
+    const box = $('.scanner', root);
+    const video = $('video', root);
+    const status = $('[data-scan-status]', root);
+    const liveBtn = $('[data-scan-live]', root);
+    const photo = $('[data-scan-photo]', root);
+    const hint = status.textContent;
+    let stream = null;
+    let done = false;
+
+    const say = (msg) => { status.textContent = msg; };
+    const stop = () => {
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      video.srcObject = null;
+      box.classList.remove('live');
+      $$('.frame, .laser', box).forEach((el) => { el.hidden = true; });
+    };
+    const found = (code) => {
+      if (done) return;
+      done = true;
+      navigator.vibrate?.(60);
+      stop();
+      say('Terbaca: ' + code);
+      onCode(code, () => { done = false; say(hint); });
+    };
+
+    const start = async () => {
+      if (!canLive) {
+        liveBtn.hidden = true;
+        say('Ketuk "Foto label" lalu potret QR atau barcode-nya.');
+        return;
+      }
+      done = false;
+      try {
+        say('Menyalakan kamera…');
+        const decode = await getDecoder();
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        box.classList.add('live');
+        $$('.frame, .laser', box).forEach((el) => { el.hidden = false; });
+        say(hint);
+        let last = 0;
+        const tick = async (t) => {
+          if (!stream || done) return;
+          if (t - last > 180) { // ±5x per detik cukup, hemat baterai
+            last = t;
+            const code = await decode(video);
+            if (code) return found(code);
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      } catch {
+        stop();
+        say('Kamera tidak bisa dibuka. Pakai "Foto label" atau ketik kodenya.');
+      }
+    };
+
+    liveBtn.addEventListener('click', start);
+    photo.addEventListener('change', async () => {
+      const file = photo.files[0];
+      photo.value = '';
+      if (!file) return;
+      stop();
+      say('Membaca foto…');
+      try {
+        const code = await decodeFile(file);
+        if (code) found(code);
+        else say('Kode tidak terbaca. Foto lebih dekat & terang, atau ketik kodenya.');
+      } catch {
+        say('Foto tidak bisa dibaca. Coba lagi atau ketik kodenya.');
+      }
+    });
+    if (!canLive) liveBtn.hidden = true;
+
+    return { start, stop };
+  }
+
+  // Halaman Scan: kamera langsung menyala, hasil dicari ke server.
+  const scanPage = $('#scan-page');
+  if (scanPage) {
+    const scanner = setupScanner($('[data-scanner]', scanPage), (code) => {
+      location.href = scanPage.dataset.find + '?kode=' + encodeURIComponent(code);
+    });
+    scanner.start();
+  }
+
+  // Dialog scan di form: barcode kemasan (isi input) atau pilih barang (cari ke server).
+  $$('dialog[data-scan-into]').forEach((dialog) => {
+    const input = document.getElementById(dialog.dataset.scanInto);
+    const scanner = setupScanner($('[data-scanner]', dialog), async (code, retry) => {
+      if (dialog.dataset.scanLookup) {
+        const res = await fetch(`${dialog.dataset.scanLookup}?kode=${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } });
+        if (!res.ok) {
+          $('[data-scan-status]', dialog).textContent = `Kode "${code}" tidak ditemukan di daftar barang.`;
+          setTimeout(retry, 2500);
+          return;
+        }
+        input.dispatchEvent(new CustomEvent('pick', { detail: await res.json() }));
+      } else {
+        // Kolom barcode kemasan: tolak label Jepret sendiri supaya tidak tertukar.
+        const own = code.match(/\/barang\/(BRG-\d+)/i) || code.match(/^(BRG-?\d+)$/i);
+        if (own) {
+          $('[data-scan-status]', dialog).textContent = `Ini label ${own[1].toUpperCase()}, bukan barcode kemasan. Scan barcode di bungkusnya.`;
+          setTimeout(retry, 2500);
+          return;
+        }
+        input.value = code;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      dialog.close();
+    });
+    new MutationObserver(() => (dialog.open ? scanner.start() : scanner.stop()))
+      .observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  });
 
   /* ---------- PWA: bisa "Tambahkan ke layar utama" ---------- */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

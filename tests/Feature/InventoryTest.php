@@ -221,4 +221,108 @@ class InventoryTest extends TestCase
         $this->actingAs($this->petugas)->get(route('items.index', ['q' => 'galon']), ['X-Partial' => '1'])
             ->assertOk()->assertSee('Galon air')->assertDontSee('Tisu gulung')->assertDontSee('<html', false);
     }
+
+    public function test_correction_sets_exact_stock_and_requires_reason(): void
+    {
+        $item = $this->item(['stock' => 10]);
+        $this->actingAs($this->petugas);
+
+        $this->post(route('movements.store', $item), ['type' => 'koreksi', 'qty' => 7])->assertSessionHasErrors('note');
+        $this->post(route('movements.store', $item), ['type' => 'koreksi', 'qty' => 7, 'note' => 'Salah input kemarin'])->assertRedirect();
+
+        $this->assertSame(7, $item->fresh()->stock);
+        $last = $item->movements()->first();
+        $this->assertSame(MovementType::Koreksi, $last->type);
+        $this->assertSame(-3, $last->qty_change);
+        $this->assertSame('Koreksi 10 → 7 roll', $last->summary());
+    }
+
+    public function test_usage_forecast_drives_shopping_list(): void
+    {
+        // Belum di bawah minimum (stok 20, min 4) tapi dipakai 3/hari → habis ±6 hari → masuk daftar belanja.
+        $item = $this->item(['name' => 'Galon air', 'stock' => 110, 'min_stock' => 4, 'unit_price' => 21000]);
+        $this->travel(-20)->days();
+        $item->record(MovementType::Keluar, $this->petugas, ['qty' => 90]);
+        $this->travelBack();
+
+        $item = Item::query()->select('items.*')->withUsage()->find($item->id);
+        $this->assertSame(20, $item->stock);
+        $this->assertSame(6, $item->daysLeft());
+        $this->assertTrue($item->runningOutSoon());
+        $this->assertSame(22, $item->restockSuggestion()); // 3/hari × 14 hari = 42 − 20
+
+        $this->actingAs($this->petugas)->get(route('shopping'))
+            ->assertOk()->assertSee('Galon air')->assertSee('habis ±6 hari')->assertSee('+22')->assertSee('Rp 462.000');
+    }
+
+    public function test_purchase_price_updates_value_and_report(): void
+    {
+        $item = $this->item(['stock' => 0, 'unit_price' => null]);
+        $this->actingAs($this->admin)->post(route('movements.store', $item), ['type' => 'masuk', 'qty' => 10, 'unit_price' => 4500])->assertRedirect();
+
+        $item->refresh();
+        $this->assertEquals(4500, $item->unit_price);
+        $this->assertEquals(45000, $item->stockValue());
+        $this->assertEquals(4500, $item->movements()->first()->unit_price);
+
+        $this->get(route('reports.index'))->assertSee('Rp 45.000');
+        $this->get(route('dashboard'))->assertSee('Nilai stok Rp 45.000');
+    }
+
+    public function test_expiry_keeps_nearest_date_and_shows_on_dashboard(): void
+    {
+        $item = $this->item(['stock' => 5, 'expires_at' => now()->addDays(10)->toDateString()]);
+        $this->actingAs($this->petugas)->post(route('movements.store', $item), ['type' => 'masuk', 'qty' => 5, 'expires_at' => now()->addYear()->toDateString()]);
+
+        $this->assertSame(now()->addDays(10)->toDateString(), $item->fresh()->expires_at->toDateString());
+        $this->get(route('dashboard'))->assertSee('Kedaluwarsa')->assertSee('Tisu gulung');
+    }
+
+    public function test_stock_card_shows_opening_balance_and_running_total(): void
+    {
+        $item = $this->item(['stock' => 10]);
+        $this->travel(-40)->days();
+        $item->record(MovementType::Keluar, $this->petugas, ['qty' => 2]); // bulan lalu → saldo awal 8
+        $this->travelBack();
+        $item->record(MovementType::Masuk, $this->petugas, ['qty' => 5]);
+        $item->record(MovementType::Keluar, $this->petugas, ['qty' => 3]);
+
+        $this->actingAs($this->petugas)->get(route('items.stock-card', $item))
+            ->assertOk()->assertSeeInOrder(['Saldo awal', '8', 'Masuk 5', '13', 'Keluar 3', '10'])->assertSee('Mengetahui');
+    }
+
+    public function test_movement_menu_records_by_item_code(): void
+    {
+        $item = $this->item(['stock' => 10]);
+        $this->actingAs($this->petugas);
+
+        $this->get(route('movements.create', ['jenis' => 'keluar', 'barang' => $item->code]))->assertOk()->assertSee($item->code);
+        $this->post(route('movements.store-form'), ['type' => 'keluar', 'item' => $item->code, 'qty' => 4, 'to_location_id' => $this->igd->id, 'again' => 1])
+            ->assertRedirect(route('movements.create', ['jenis' => 'keluar']));
+        $this->assertSame(6, $item->fresh()->stock);
+
+        $this->post(route('movements.store-form'), ['type' => 'keluar', 'item' => 'BRG-9999', 'qty' => 1])->assertSessionHasErrors('item');
+        $this->get(route('movements.index', ['barang' => $item->code]))->assertOk()->assertSee('Keluar 4 roll ke IGD');
+    }
+
+    public function test_suggest_and_scan_lookup_find_items_by_name_code_or_barcode(): void
+    {
+        $item = $this->item(['name' => 'Galon air', 'barcode' => '8886008101053']);
+        $this->actingAs($this->petugas);
+
+        $this->getJson(route('items.suggest', ['q' => 'galon']))->assertOk()->assertJsonPath('0.code', $item->code);
+        $this->getJson(route('items.suggest', ['q' => $item->code]))->assertJsonPath('0.name', 'Galon air');
+        $this->getJson(route('scan.lookup', ['kode' => '8886008101053']))->assertOk()->assertJsonPath('code', $item->code);
+        $this->getJson(route('scan.lookup', ['kode' => route('items.show', $item)]))->assertJsonPath('code', $item->code);
+        $this->getJson(route('scan.lookup', ['kode' => 'tidak-ada']))->assertNotFound();
+        $this->get(route('scan.find', ['kode' => '8886008101053']))->assertRedirect(route('items.show', $item));
+    }
+
+    public function test_master_list_has_no_status_badges(): void
+    {
+        $this->item(['name' => 'Kursi roda', 'type' => ItemType::Aset, 'condition' => Condition::RusakBerat, 'min_stock' => 0]);
+
+        $this->actingAs($this->petugas)->get(route('items.index'))->assertOk()->assertSee('Kursi roda')->assertDontSee('Rusak berat');
+        $this->get(route('dashboard'))->assertSee('Perlu perbaikan')->assertSee('Rusak berat');
+    }
 }

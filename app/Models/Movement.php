@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['item_id', 'user_id', 'type', 'qty_change', 'stock_after', 'from_location_id', 'to_location_id', 'condition', 'handler', 'note', 'photo_path', 'created_at'])]
+#[Fillable(['item_id', 'user_id', 'type', 'qty_change', 'stock_after', 'unit_price', 'from_location_id', 'to_location_id', 'condition', 'handler', 'note', 'photo_path', 'created_at'])]
 class Movement extends Model
 {
     public const UPDATED_AT = null;
@@ -19,6 +19,7 @@ class Movement extends Model
             'type' => MovementType::class,
             'condition' => Condition::class,
             'created_at' => 'datetime',
+            'unit_price' => 'decimal:2',
         ];
     }
 
@@ -50,7 +51,7 @@ class Movement extends Model
 
         return match ($this->type) {
             MovementType::Baru => "Dicatat {$this->stock_after} {$unit}",
-            MovementType::Masuk => "Masuk {$qty} {$unit}",
+            MovementType::Masuk => "Masuk {$qty} {$unit}".($this->unit_price ? ' · '.rupiah($this->unit_price).'/'.$unit : ''),
             MovementType::Keluar => "Keluar {$qty} {$unit}".($this->toLocation ? " ke {$this->toLocation->name}" : ''),
             MovementType::Pindah => 'Pindah '.($this->fromLocation?->name ?? '?').' → '.($this->toLocation?->name ?? '?'),
             MovementType::Kondisi => 'Kondisi jadi '.($this->condition?->label() ?? '-'),
@@ -59,6 +60,7 @@ class Movement extends Model
                 : 'Cek ruangan: selisih '.($this->qty_change > 0 ? '+' : '−').$qty." {$unit}",
             MovementType::Pinjam => 'Dipinjam ke '.($this->toLocation?->name ?? '?'),
             MovementType::Kembali => 'Kembali ke '.($this->toLocation?->name ?? '?'),
+            MovementType::Koreksi => 'Koreksi '.($this->stock_after - $this->qty_change).' → '.$this->stock_after." {$unit}",
         };
     }
 }

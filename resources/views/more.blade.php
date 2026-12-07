@@ -14,9 +14,8 @@
 
 <nav class="card flush list menu">
     @foreach ([
-        ['locations.index', 'door', 'Ruangan'],
+        ['locations.index', 'door', 'Ruangan & cek ruangan'],
         ['shopping', 'cart', 'Daftar belanja'],
-        ['movements.index', 'history', 'Riwayat'],
         ['reports.index', 'chart', 'Laporan'],
         ['labels.sheet', 'qr', 'Cetak label'],
     ] as [$route, $icon, $label])

@@ -12,6 +12,7 @@ use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\ShoppingListController;
+use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/barang', [ItemController::class, 'index'])->name('items.index');
     Route::get('/barang/baru', [ItemController::class, 'create'])->name('items.create');
+    Route::get('/barang/saran', [ItemController::class, 'suggest'])->name('items.suggest');
     Route::post('/barang', [ItemController::class, 'store'])->name('items.store');
     Route::get('/barang/{item}', [ItemController::class, 'show'])->name('items.show');
     Route::get('/barang/{item}/ubah', [ItemController::class, 'edit'])->name('items.edit');
@@ -37,6 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/barang/{item}', [ItemController::class, 'destroy'])->name('items.destroy')->middleware('can:admin');
     Route::post('/barang/{item}/catat', [MovementController::class, 'store'])->name('movements.store');
     Route::get('/barang/{item}/label', [LabelController::class, 'show'])->name('labels.show');
+    Route::get('/barang/{item}/kartu-stok', StockCardController::class)->name('items.stock-card');
 
     Route::get('/label', [LabelController::class, 'sheet'])->name('labels.sheet');
     Route::get('/qr/{item}.svg', [LabelController::class, 'qr'])->name('labels.qr');
@@ -51,7 +54,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/ruangan/{location}/cek', [OpnameController::class, 'store'])->name('opname.store');
 
     Route::get('/belanja', ShoppingListController::class)->name('shopping');
-    Route::get('/riwayat', [MovementController::class, 'index'])->name('movements.index');
+    Route::get('/mutasi', [MovementController::class, 'index'])->name('movements.index');
+    Route::get('/mutasi/baru', [MovementController::class, 'create'])->name('movements.create');
+    Route::post('/mutasi', [MovementController::class, 'storeFromForm'])->name('movements.store-form');
+    Route::get('/scan/kode', [ScanController::class, 'lookup'])->name('scan.lookup');
 
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/barang.csv', [ReportController::class, 'items'])->name('reports.items');

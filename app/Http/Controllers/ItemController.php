@@ -34,6 +34,10 @@ class ItemController extends Controller
             ->paginate(24)
             ->withQueryString();
 
+        // Infinite scroll: halaman berikutnya hanya butuh kartu-kartunya.
+        if ($request->header('X-Append')) {
+            return view('items._tiles', ['items' => $items]);
+        }
         if ($request->header('X-Partial')) {
             return view('items._list', ['items' => $items]);
         }
@@ -46,13 +50,53 @@ class ItemController extends Controller
         ]);
     }
 
+    /** Saran nama saat mengetik + peringatan barang yang sudah ada (cegah data dobel). */
+    public function suggest(Request $request)
+    {
+        $term = trim($request->string('q')->toString());
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+        $codeLike = '%'.str_replace(['%', '_'], ['\\%', '\\_'], strtoupper($term)).'%';
+
+        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $term).'%';
+
+        return Item::query()
+            ->with('location')
+            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $codeLike)->orWhere('barcode', $term))
+            ->when($request->integer('except'), fn ($q, $id) => $q->whereKeyNot($id))
+            ->orderByRaw('name = ? desc', [$term])->orderBy('name')
+            ->limit(6)
+            ->get()
+            ->map(fn (Item $i) => self::pickPayload($i));
+    }
+
+    /** Data ringkas barang untuk saran nama & pemilih barang di form mutasi. */
+    public static function pickPayload(Item $i): array
+    {
+        return [
+            'code' => $i->code,
+            'name' => $i->name,
+            'label' => $i->fullName(),
+            'meta' => $i->code.' · '.$i->location->name,
+            'stock' => $i->stock,
+            'unit' => $i->unit,
+            'location' => $i->location->name,
+            'location_id' => $i->location_id,
+            'on_loan' => $i->isOnLoan(),
+            'consumable' => $i->isConsumable(),
+            'url' => route('items.show', $i),
+            'variant' => route('items.create', ['dari' => $i->code]),
+        ];
+    }
+
     public function create(Request $request)
     {
         // "+ Varian lain": salin data barang asal, petugas tinggal ganti ukuran/model & foto.
         if ($source = Item::where('code', $request->string('dari')->toString())->first()) {
             return view('items.form', [
                 'item' => new Item([
-                    ...$source->only(['name', 'brand_model', 'category_id', 'location_id', 'type', 'unit', 'min_stock']),
+                    ...$source->only(['name', 'brand_model', 'category_id', 'location_id', 'type', 'unit', 'min_stock', 'unit_price']),
                     'size' => null,
                     'stock' => 0,
                     'condition' => Condition::Baik,
@@ -102,10 +146,12 @@ class ItemController extends Controller
     public function show(Item $item)
     {
         $item->load(['category', 'location', 'creator', 'loanHome']);
+        $item->dailyUsage();
 
         return view('items.show', [
             'item' => $item,
             'variants' => $item->variants(),
+            'lastCondition' => $item->movements()->where('type', MovementType::Kondisi)->with('user')->first(),
             'journey' => $item->journey(),
             'movements' => $item->movements()->with(['user', 'fromLocation', 'toLocation'])->limit(30)->get(),
             'locations' => Location::orderBy('name')->get(),
@@ -144,11 +190,14 @@ class ItemController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:120'],
             'size' => ['nullable', 'string', 'max:40'],
+            'barcode' => ['nullable', 'string', 'max:64'],
             'brand_model' => ['nullable', 'string', 'max:80'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'type' => ['required', Rule::enum(ItemType::class)],
             'unit' => ['required', 'string', 'max:20'],
             'min_stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'unit_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'expires_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'photo' => PhotoStore::RULES,
         ];
@@ -171,10 +220,15 @@ class ItemController extends Controller
             'location_id' => 'ruangan',
             'stock' => 'jumlah',
             'min_stock' => 'stok minimum',
+            'unit_price' => 'harga satuan',
+            'expires_at' => 'kedaluwarsa',
             'photo' => 'foto',
         ]);
         unset($data['photo']);
-        $data['min_stock'] = $data['type'] === ItemType::HabisPakai->value ? (int) ($data['min_stock'] ?? 0) : 0;
+        $consumable = $data['type'] === ItemType::HabisPakai->value;
+        $data['min_stock'] = $consumable ? (int) ($data['min_stock'] ?? 0) : 0;
+        $data['expires_at'] = $consumable ? ($data['expires_at'] ?? null) : null;
+        $data['unit_price'] = ($data['unit_price'] ?? '') === '' ? null : $data['unit_price'];
 
         return $data;
     }

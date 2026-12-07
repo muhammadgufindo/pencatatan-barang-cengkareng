@@ -3,15 +3,10 @@
     <div class="card empty">
         @include('partials.icon', ['name' => 'search', 'size' => 32])
         <strong>Tidak ketemu</strong>
+        <label for="quick-cam" class="btn sm dark" style="cursor:pointer">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Catat barang baru</label>
     </div>
 @else
-    <div class="tiles" style="margin-top:10px">
-        @foreach ($items as $item) @include('partials.item-tile') @endforeach
+    <div class="tiles" style="margin-top:10px" data-feed>
+        @include('items._tiles')
     </div>
-    @if ($items->hasPages())
-        <div class="btn-row" style="margin-top:12px">
-            <a class="btn" href="{{ $items->previousPageUrl() ?? '#' }}" @if($items->onFirstPage()) style="opacity:.35;pointer-events:none" @endif>@include('partials.icon', ['name' => 'back', 'size' => 18]) Sebelumnya</a>
-            <a class="btn dark" href="{{ $items->nextPageUrl() ?? '#' }}" @if(! $items->hasMorePages()) style="opacity:.35;pointer-events:none" @endif>Berikutnya</a>
-        </div>
-    @endif
 @endif

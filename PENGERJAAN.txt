@@ -58,7 +58,8 @@ ALUR PENGERJAAN (vibe coding)
          mengambil ±50 pin UI inventaris/tracking, memilih beberapa, lalu
          mendesain ulang: emoji diganti ikon garis, tombol utama hitam,
          angka besar, timeline pelacakan, teks yang tidak perlu dibuang.
-         Label menu juga diganti jadi "Barang Baru" dan "Cari Label".
+         Tombol tengah navigasi diganti jadi "Scan" (aksi harian paling
+         sering); "Barang baru" pindah ke halaman Barang.
   4. Ide kreatif dari AI yang saya setujui: label QR (bisa di-scan kamera
      HP biasa), daftar belanja otomatis ke WhatsApp, cek ruangan (stock
      opname sederhana), impor dari spreadsheet lama, laporan + ekspor

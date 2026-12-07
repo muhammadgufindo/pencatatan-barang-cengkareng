@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Barang'])
 
 @section('actions')
-    <a href="{{ route('items.create') }}" class="circle-btn dark" aria-label="Tambah barang">@include('partials.icon', ['name' => 'plus', 'size' => 20])</a>
+    <label for="quick-cam" class="btn sm dark" style="cursor:pointer">@include('partials.icon', ['name' => 'camera', 'size' => 18]) Barang baru</label>
 @endsection
 
 @section('content')
@@ -12,7 +12,7 @@
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari barang" autocomplete="off" enterkeyhint="search">
     </label>
     <div class="chips">
-        @foreach (['semua' => 'Semua', 'habis' => 'Habis pakai', 'aset' => 'Aset', 'menipis' => 'Menipis', 'rusak' => 'Rusak', 'dipinjam' => 'Dipinjam'] as $key => $label)
+        @foreach (['semua' => 'Semua', 'aset' => 'Aset', 'habis' => 'Habis pakai'] as $key => $label)
             <label class="chip" aria-current="{{ $filter === $key ? 'true' : 'false' }}">
                 <input type="radio" name="f" value="{{ $key }}" @checked($filter === $key)> {{ $label }}
             </label>

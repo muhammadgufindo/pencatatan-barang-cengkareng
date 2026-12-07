@@ -21,6 +21,8 @@
         <span class="stack" style="gap:14px"><span class="lbl"><i></i>Masuk</span><span class="num">{{ number_format($summary['in'], 0, ',', '.') }}</span></span>
         <span class="stack" style="gap:14px"><span class="lbl"><i style="background:#8fa8ff"></i>Keluar</span><span class="num">{{ number_format($summary['out'], 0, ',', '.') }}</span></span>
     </div>
+    <div class="stat"><span class="lbl"><i></i>Nilai stok sekarang</span><span class="num" style="font-size:24px;line-height:1.2">{{ rupiah($stockValue) }}</span></div>
+    <div class="stat"><span class="lbl"><i style="background:var(--warn)"></i>Belanja bulan ini</span><span class="num" style="font-size:24px;line-height:1.2">{{ rupiah($spent) }}</span></div>
     <div class="stat"><span class="lbl"><i style="background:var(--accent)"></i>Pindah & pinjam</span><span class="num">{{ $summary['moves'] }}</span></div>
     <div class="stat"><span class="lbl"><i style="background:var(--ok)"></i>Dicek</span><span class="num">{{ $summary['checks'] }}</span></div>
 </div>
@@ -68,6 +70,22 @@
     @endforelse
 </section>
 
+@if ($valueByCategory->isNotEmpty())
+@php
+    $valueMax = max(1, $valueByCategory->max());
+@endphp
+<section class="card">
+    <div class="sec" style="margin-top:0"><h2>Nilai stok per kategori</h2></div>
+    @foreach ($valueByCategory as $name => $value)
+        <div class="bar-row">
+            <span class="ellipsis">{{ $name }}</span>
+            <span class="track-bar"><span class="fill" style="width:{{ round($value / $valueMax * 100) }}%"></span></span>
+            <b class="small">{{ rupiah($value) }}</b>
+        </div>
+    @endforeach
+</section>
+@endif
+
 <section class="card">
     <div class="sec" style="margin-top:0"><h2>Kondisi</h2></div>
     @foreach ($conditions as $label => $c)
@@ -81,7 +99,7 @@
 
 <section class="card flush list menu no-print">
     <a class="li" href="{{ route('reports.items') }}"><span class="ic">@include('partials.icon', ['name' => 'download', 'size' => 20])</span><span class="t">Daftar barang <span class="muted small">.csv</span></span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
-    <a class="li" href="{{ route('reports.movements', ['bulan' => $month->format('Y-m')]) }}"><span class="ic">@include('partials.icon', ['name' => 'download', 'size' => 20])</span><span class="t">Riwayat {{ $month->translatedFormat('M Y') }} <span class="muted small">.csv</span></span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
+    <a class="li" href="{{ route('reports.movements', ['bulan' => $month->format('Y-m')]) }}"><span class="ic">@include('partials.icon', ['name' => 'download', 'size' => 20])</span><span class="t">Mutasi {{ $month->translatedFormat('M Y') }} <span class="muted small">.csv</span></span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
     <a class="li" href="{{ route('labels.sheet') }}"><span class="ic">@include('partials.icon', ['name' => 'qr', 'size' => 20])</span><span class="t">Cetak semua label</span>@include('partials.icon', ['name' => 'chev', 'size' => 18])</a>
 </section>
 

@@ -80,13 +80,32 @@ class DatabaseSeeder extends Seeder
             ['Lampu LED', '18 W', 'Philips', 'Elektronik', 'Bengkel IPSRS', $H, 24, 'pcs', 8, 'baik'],
         ];
 
+        // Harga beli per satuan (perkiraan pasar, Rupiah) dan barcode kemasan untuk sebagian barang.
+        $prices = [
+            'Kursi roda' => 1850000, 'Tiang infus' => 450000, 'Brankar pasien' => 7500000, 'Kursi tunggu 3 dudukan' => 1650000,
+            'Lemari arsip' => 2900000, 'Meja kerja' => 1200000, 'Kasur pasien' => 1350000, 'AC split' => 4200000,
+            'Dispenser air' => 650000, 'Printer' => 2450000, 'Kulkas' => 5200000, 'Troli makan pasien' => 2100000,
+            'Sarung tangan nitril' => 65000, 'Masker medis 3 ply' => 38000, 'Sabun cuci tangan' => 24000, 'Hand sanitizer' => 72000,
+            'Kantong sampah' => 18000, 'Tisu gulung' => 4500, 'Cairan pel lantai' => 21000, 'Kertas HVS' => 52000,
+            'Tinta printer' => 95000, 'Pulpen' => 28000, 'Sprei pasien' => 85000, 'Selimut pasien' => 110000,
+            'Galon air mineral' => 21000, 'Lampu LED' => 48000,
+        ];
+        $barcodes = ['Tisu gulung' => '8993053131109', 'Galon air mineral' => '8886008101053', 'Hand sanitizer' => '8992745550013'];
+        $expiry = [
+            'Hand sanitizer' => $realNow->copy()->addDays(12), 'Sabun cuci tangan' => $realNow->copy()->addMonths(9),
+            'Masker medis 3 ply' => $realNow->copy()->subDays(4), 'Cairan pel lantai' => $realNow->copy()->addMonths(14),
+            'Sarung tangan nitril' => $realNow->copy()->addMonths(20),
+        ];
+
         Carbon::setTestNow($start);
-        $items = collect($catalog)->map(function ($r) use ($cat, $loc, $staff) {
+        $items = collect($catalog)->map(function ($r) use ($cat, $loc, $staff, $prices, $barcodes, $expiry) {
             $item = Item::create([
                 'name' => $r[0], 'size' => $r[1], 'brand_model' => $r[2],
                 'category_id' => $cat[$r[3]]->id, 'location_id' => $loc[$r[4]]->id,
                 'type' => $r[5], 'stock' => $r[6], 'unit' => $r[7], 'min_stock' => $r[8],
                 'condition' => $r[9], 'created_by' => $staff[array_rand($staff)]->id,
+                'unit_price' => $prices[$r[0]] ?? null, 'barcode' => $barcodes[$r[0]] ?? null,
+                'expires_at' => isset($expiry[$r[0]]) ? $expiry[$r[0]]->toDateString() : null,
             ]);
             $item->record(MovementType::Baru, $item->creator, ['note' => 'Pindahan dari spreadsheet lama']);
             Carbon::setTestNow(now()->addMinutes(mt_rand(3, 25)));
@@ -111,7 +130,10 @@ class DatabaseSeeder extends Seeder
                 }
                 if ($item->stock <= $item->min_stock && mt_rand(1, 10) <= 8) {
                     Carbon::setTestNow(now()->addDays(mt_rand(1, 2))->setTime(10, mt_rand(0, 59)));
-                    $item->record(MovementType::Masuk, $admin, ['qty' => $item->min_stock * 3, 'note' => 'Pembelian rutin, nota #'.mt_rand(1200, 9800)]);
+                    $item->record(MovementType::Masuk, $admin, [
+                        'qty' => $item->min_stock * 3, 'note' => 'Pembelian rutin, nota #'.mt_rand(1200, 9800),
+                        'unit_price' => (int) round((float) $item->unit_price * mt_rand(97, 106) / 100, -2) ?: null,
+                    ]);
                 }
             }
         }
