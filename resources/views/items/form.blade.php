@@ -123,17 +123,6 @@
     </div>
     @error('unit_price') <span class="error">{{ $message }}</span> @enderror
 
-    @if ($creating)
-        <div class="field">
-            <span class="lbl">Kondisi</span>
-            <div class="chips wrap">
-                @foreach ($conditions as $c)
-                    <label class="chip"><input type="radio" name="condition" value="{{ $c->value }}" @checked(old('condition', $item->condition?->value) === $c->value)> {{ $c->label() }}</label>
-                @endforeach
-            </div>
-        </div>
-    @endif
-
     <details class="more" @if(old('notes', $item->notes)) open @endif>
         <summary>@include('partials.icon', ['name' => 'plus', 'size' => 16]) Catatan</summary>
         <textarea class="input" name="notes" maxlength="1000" placeholder="No. seri, garansi…" style="margin-top:10px">{{ old('notes', $item->notes) }}</textarea>

@@ -25,20 +25,21 @@
     </div>
 </div>
 
+<section>
+    <div class="sec"><h2>Stok & mutasi</h2></div>
+{{-- Kondisi & pinjaman adalah hasil mutasi terakhir, bukan data master: tampil di bagian mutasi. --}}
 @if ($item->condition->needsAttention())
-    <div class="banner {{ $item->condition->tone() }}">
+    <div class="banner {{ $item->condition->tone() }}" style="margin-bottom:10px">
         @include('partials.icon', ['name' => 'wrench', 'size' => 20])
-        <span class="grow">Kondisi: {{ $item->condition->label() }}
-            @if ($lastCondition)
-                <span class="s" style="display:block">{{ $lastCondition->note ? $lastCondition->note.' · ' : '' }}dilaporkan {{ $lastCondition->user?->firstName() }} {{ $lastCondition->created_at->translatedFormat('j M') }}</span>
-            @endif
+        <span class="grow">{{ $item->condition->label() }}
+            <span class="s" style="display:block">Mutasi kondisi{{ $lastCondition ? ' · '.$lastCondition->created_at->translatedFormat('j M').' · '.$lastCondition->user?->firstName() : '' }}{{ $lastCondition?->note ? ' · '.$lastCondition->note : '' }}</span>
         </span>
         <button class="btn sm" data-open="sheet-kondisi">Ubah</button>
     </div>
 @endif
 
 @if ($item->isOnLoan())
-    <div class="banner {{ $item->isLoanOverdue() ? 'bad' : 'info' }}">
+    <div class="banner {{ $item->isLoanOverdue() ? 'bad' : 'info' }}" style="margin-bottom:10px">
         @include('partials.icon', ['name' => 'loan', 'size' => 20])
         <span class="grow">Dipinjam {{ $item->loan_borrower }} di {{ $item->location->name }}
             <span class="s" style="display:block">
@@ -50,9 +51,6 @@
         <button class="btn sm dark" data-open="sheet-kembali">Kembali</button>
     </div>
 @endif
-
-<section>
-    <div class="sec"><h2>Stok & mutasi</h2></div>
 <div class="card">
     <div class="qty-card">
         <div>

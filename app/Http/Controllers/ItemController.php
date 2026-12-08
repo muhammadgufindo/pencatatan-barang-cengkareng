@@ -126,6 +126,7 @@ class ItemController extends Controller
 
         $item = Item::create([
             ...$data,
+            'condition' => Condition::Baik,
             'photo_path' => PhotoStore::put($request->file('photo')),
             'created_by' => $request->user()->id,
         ]);
@@ -202,13 +203,12 @@ class ItemController extends Controller
             'photo' => PhotoStore::RULES,
         ];
 
-        // Lokasi, jumlah, dan kondisi hanya diisi saat pertama dicatat.
-        // Setelah itu wajib lewat tombol Masuk/Keluar/Pindah/Kondisi supaya riwayatnya tercatat.
+        // Lokasi dan jumlah hanya diisi saat pertama dicatat. Kondisi bukan data master:
+        // barang baru selalu "Baik", rusak/hilang dicatat lewat mutasi Kondisi supaya ada riwayatnya.
         if ($creating) {
             $rules += [
                 'location_id' => ['required', 'integer', 'exists:locations,id'],
                 'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
-                'condition' => ['required', Rule::enum(Condition::class)],
             ];
         }
 
@@ -239,7 +239,6 @@ class ItemController extends Controller
             'categories' => Category::orderBy('name')->get(),
             'locations' => Location::orderBy('name')->get(),
             'types' => ItemType::cases(),
-            'conditions' => array_filter(Condition::cases(), fn ($c) => $c !== Condition::Hilang),
             'units' => self::UNITS,
         ];
     }

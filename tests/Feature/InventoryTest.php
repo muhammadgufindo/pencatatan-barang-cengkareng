@@ -343,4 +343,22 @@ class InventoryTest extends TestCase
         $this->actingAs($this->petugas)->get(route('items.index'))->assertOk()->assertSee('Kursi roda')->assertDontSee('Rusak berat');
         $this->get(route('dashboard'))->assertSee('Perlu perbaikan')->assertSee('Rusak berat');
     }
+
+    public function test_condition_is_recorded_as_mutation_not_master_data(): void
+    {
+        $this->actingAs($this->petugas)->get(route('items.create'))->assertOk()->assertDontSee('name="condition"', false);
+
+        // Barang baru selalu "Baik" walau ada yang mengirim kondisi lain.
+        $this->post(route('items.store'), [
+            'name' => 'Kursi tunggu', 'category_id' => $this->category->id, 'location_id' => $this->gudang->id,
+            'type' => 'aset', 'unit' => 'unit', 'stock' => 3, 'condition' => 'rusak_berat',
+        ])->assertRedirect();
+        $item = Item::where('name', 'Kursi tunggu')->firstOrFail();
+        $this->assertSame(Condition::Baik, $item->condition);
+
+        $this->post(route('movements.store', $item), ['type' => 'kondisi', 'condition' => 'rusak_ringan', 'note' => 'Kaki patah'])->assertRedirect();
+        $this->get(route('items.show', $item))->assertOk()
+            ->assertSeeInOrder(['Stok & mutasi', 'Rusak ringan', 'Mutasi kondisi', 'Kaki patah']);
+        $this->get(route('movements.index'))->assertSee('Kondisi jadi Rusak ringan');
+    }
 }
