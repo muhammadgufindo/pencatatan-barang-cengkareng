@@ -67,7 +67,8 @@ ALUR PENGERJAAN (vibe coding)
          rusak/telat harus jelas konteksnya; infinite scroll; beranda lebih
          informatif; notifikasi real-time (SSE) + bunyi saat stok habis/menipis;
          perkiraan habis, koreksi stok, kartu stok, harga & nilai persediaan,
-         kedaluwarsa; deploy Docker + CI/CD + URL publik.
+         kedaluwarsa; deploy Docker + CI/CD + URL publik; hasil scan langsung
+         muncul popup Keluar/Masuk (bukan pindah ke halaman detail).
   4. Ide kreatif dari AI yang saya setujui: label QR (bisa di-scan kamera
      HP biasa), daftar belanja otomatis ke WhatsApp, cek ruangan (stock
      opname sederhana), impor dari spreadsheet lama, laporan + ekspor

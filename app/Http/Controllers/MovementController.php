@@ -85,9 +85,14 @@ class MovementController extends Controller
     public function store(Request $request, Item $item)
     {
         $movement = $this->apply($request, $item, MovementType::tryFrom($request->string('type')->toString()));
+        $toast = $movement ? $movement->summary() : 'Jumlah sudah sama, tidak ada yang dikoreksi';
 
-        return redirect()->route('items.show', $item)
-            ->with('toast', $movement ? $movement->summary() : 'Jumlah sudah sama, tidak ada yang dikoreksi');
+        // Dari popup hasil scan: kembali ke kamera supaya bisa langsung scan barang berikutnya.
+        if ($request->input('kembali') === 'scan') {
+            return redirect()->route('scan')->with('toast', $item->name.' · '.$toast.' · sisa '.$item->refresh()->stock.' '.$item->unit);
+        }
+
+        return redirect()->route('items.show', $item)->with('toast', $toast);
     }
 
     private function apply(Request $request, Item $item, ?MovementType $type): ?Movement

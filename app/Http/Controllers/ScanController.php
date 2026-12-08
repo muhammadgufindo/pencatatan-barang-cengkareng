@@ -3,27 +3,36 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\Location;
 use Illuminate\Http\Request;
 
 class ScanController extends Controller
 {
-    public function show()
+    /**
+     * Halaman Scan. Dengan ?kode=… barangnya langsung muncul di popup Keluar/Masuk,
+     * jadi petugas tidak perlu membuka halaman detail untuk mencatat.
+     */
+    public function show(Request $request)
     {
-        // Contoh label nyata supaya saat demo ada yang bisa langsung di-scan dari HP lain.
-        return view('scan', ['sample' => Item::with('location')->orderBy('id')->first()]);
+        $raw = trim($request->string('kode')->toString());
+        $item = self::resolve($raw);
+
+        if ($raw !== '' && ! $item) {
+            return redirect()->route('scan')->withInput()->with('toast', "Kode \"{$raw}\" tidak ditemukan");
+        }
+
+        return view('scan', [
+            'item' => $item?->load('location', 'category'),
+            'locations' => $item ? Location::orderBy('name')->get() : collect(),
+            // Contoh label nyata supaya saat demo ada yang bisa langsung di-scan dari HP lain.
+            'sample' => Item::with('location')->orderBy('id')->first(),
+        ]);
     }
 
     /** Menerima isi QR (URL lengkap), kode "BRG-0007", angka "7", atau barcode pabrik di kemasan. */
     public function find(Request $request)
     {
-        $raw = trim($request->string('kode')->toString());
-        $item = self::resolve($raw);
-
-        if (! $item) {
-            return redirect()->route('scan')->withInput()->with('toast', "Kode \"{$raw}\" tidak ditemukan");
-        }
-
-        return redirect()->route('items.show', $item);
+        return redirect()->route('scan', ['kode' => trim($request->string('kode')->toString())]);
     }
 
     /** Versi JSON untuk pemilih barang di form mutasi. */

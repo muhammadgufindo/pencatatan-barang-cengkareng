@@ -72,7 +72,7 @@ Di halaman masuk ada tombol **"Coba sebagai …"**, jadi tidak perlu mengetik, d
 
 **Lain-lain**
 - **PWA**: bisa *Tambahkan ke layar utama*, terbuka seperti aplikasi.
-- **Scan** (tombol tengah navigasi, aksi harian paling sering): kamera scanner langsung menyala. Memakai BarcodeDetector bawaan Chrome Android. Kalau browser belum mendukung, ada petunjuk memakai kamera bawaan + input kode manual.
+- **Scan** (tombol tengah navigasi, aksi harian paling sering): kamera langsung menyala (BarcodeDetector, cadangan ZXing), bisa juga "Foto label" atau ketik kode. Begitu kode terbaca muncul popup barang: pilih **Keluar/Masuk**, atur jumlah, Simpan, lalu kamera menyala lagi untuk barang berikutnya. Pindah, pinjam, kondisi, dan detail ada di popup yang sama.
 - Foto disimpan di disk **privat** dan hanya bisa dibuka setelah login (data aset rumah sakit tidak terbuka untuk umum). Tidak perlu `storage:link`.
 - Seluruh antarmuka berbahasa Indonesia, termasuk pesan validasi.
 

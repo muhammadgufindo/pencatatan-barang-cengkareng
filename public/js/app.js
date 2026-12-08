@@ -616,7 +616,28 @@
     const scanner = setupScanner($('[data-scanner]', scanPage), (code) => {
       location.href = scanPage.dataset.find + '?kode=' + encodeURIComponent(code);
     });
-    scanner.start();
+    const result = $('dialog[data-scan-result]');
+    if (result) {
+      // Popup hasil scan terbuka: kamera baru menyala lagi setelah popup ditutup.
+      const qty = $('#scan-qty', result);
+      const sync = () => {
+        const picked = $('input[name="type"]:checked', result);
+        qty.max = picked?.dataset.max ?? '';
+        if (qty.max !== '' && Number(qty.value) > Number(qty.max)) qty.value = qty.max;
+        $$('[data-scan-only]', result).forEach((el) => {
+          el.hidden = el.disabled = el.dataset.scanOnly !== picked?.value;
+        });
+      };
+      $$('input[name="type"]', result).forEach((r) => r.addEventListener('change', sync));
+      sync();
+      result.focus(); // jangan sorot tombol tutup saat popup muncul sendiri
+      result.addEventListener('close', () => {
+        history.replaceState(null, '', scanPage.dataset.find);
+        scanner.start();
+      });
+    } else {
+      scanner.start();
+    }
   }
 
   // Dialog scan di form: barcode kemasan (isi input) atau pilih barang (cari ke server).

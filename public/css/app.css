@@ -320,12 +320,24 @@ body.form-page .sticky-submit { bottom: 0; padding-bottom: calc(12px + var(--saf
 /* ---------- Bottom sheet (dialog native) ---------- */
 dialog.sheet { width: 100%; max-width: 560px; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 28px 28px 0 0; background: var(--surface); color: var(--ink); overflow: auto; }
 dialog.sheet::backdrop { background: rgb(0 0 0 / 40%); }
+dialog.sheet:focus { outline: none; }
 dialog.sheet[open] { animation: sheet-up .22s cubic-bezier(.2, .9, .3, 1); }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } }
 .sheet-body { padding: 8px 18px calc(20px + var(--safe-b)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .sheet-handle { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 10px auto 0; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sheet-head h3 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+/* Popup hasil scan: pilihan Keluar/Masuk besar + jumlah stok */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 18px; background: var(--sunken); }
+.seg label { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--ink); color: #fff; }
+.seg label:has(input:disabled) { opacity: .35; cursor: not-allowed; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scan-stock { display: flex; align-items: baseline; gap: 6px; }
+.scan-stock .num { font-size: 48px; }
+.scan-stock .unit { font-size: 15px; font-weight: 500; color: var(--muted); }
+.scan-stock .pill { margin-left: auto; align-self: center; }
 .sheet .circle-btn { background: var(--sunken); }
 .file-btn { position: relative; justify-self: start; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

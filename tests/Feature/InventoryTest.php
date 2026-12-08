@@ -189,15 +189,33 @@ class InventoryTest extends TestCase
         $this->get(route('shopping'))->assertOk()->assertSee('Tisu gulung')->assertSeeInOrder(['beli', '7'], false);
     }
 
-    public function test_scan_accepts_url_code_or_number(): void
+    public function test_scan_opens_quick_in_out_popup_and_returns_to_camera(): void
     {
         $item = $this->item();
         $this->actingAs($this->petugas);
 
         foreach ([route('items.show', $item), strtolower($item->code), (string) $item->id, 'BRG'.$item->id] as $input) {
-            $this->get(route('scan.find', ['kode' => $input]))->assertRedirect(route('items.show', $item));
+            $this->get(route('scan', ['kode' => $input]))->assertOk()
+                ->assertSee('id="sheet-scan"', false)->assertSee($item->code)->assertSee('value="keluar"', false);
         }
-        $this->get(route('scan.find', ['kode' => 'BRG-9999']))->assertRedirect(route('scan'));
+        $this->get(route('scan.find', ['kode' => $item->code]))->assertRedirect(route('scan', ['kode' => $item->code]));
+        $this->get(route('scan', ['kode' => 'BRG-9999']))->assertRedirect(route('scan'));
+        $this->get(route('scan'))->assertOk()->assertDontSee('id="sheet-scan"', false);
+
+        $stock = $item->stock;
+        $this->from(route('scan', ['kode' => $item->code]))
+            ->post(route('movements.store', $item), ['type' => 'keluar', 'qty' => 2, 'kembali' => 'scan'])
+            ->assertRedirect(route('scan'))
+            ->assertSessionHas('toast', $item->name.' · Keluar 2 '.$item->unit.' · sisa '.($stock - 2).' '.$item->unit);
+
+        // Gagal validasi: kembali ke popup yang sama, bukan ke detail.
+        $this->from(route('scan', ['kode' => $item->code]))
+            ->post(route('movements.store', $item), ['type' => 'keluar', 'qty' => 9999, 'kembali' => 'scan'])
+            ->assertRedirect(route('scan', ['kode' => $item->code]))->assertSessionHasErrors('qty');
+        $this->assertSame($stock - 2, $item->fresh()->stock);
+
+        // Aksi lain dari popup membuka sheet yang sesuai di halaman detail.
+        $this->get(route('items.show', [$item, 'aksi' => 'pindah']))->assertOk()->assertSee('id="sheet-pindah" data-autoshow', false);
     }
 
     public function test_only_admin_can_delete_and_manage_staff(): void
@@ -315,7 +333,7 @@ class InventoryTest extends TestCase
         $this->getJson(route('scan.lookup', ['kode' => '8886008101053']))->assertOk()->assertJsonPath('code', $item->code);
         $this->getJson(route('scan.lookup', ['kode' => route('items.show', $item)]))->assertJsonPath('code', $item->code);
         $this->getJson(route('scan.lookup', ['kode' => 'tidak-ada']))->assertNotFound();
-        $this->get(route('scan.find', ['kode' => '8886008101053']))->assertRedirect(route('items.show', $item));
+        $this->get(route('scan', ['kode' => '8886008101053']))->assertOk()->assertSee('id="sheet-scan"', false);
     }
 
     public function test_master_list_has_no_status_badges(): void

@@ -5,7 +5,8 @@
 @endsection
 
 @php
-    $openSheet = $errors->any() ? old('type') : null;
+    // ?aksi=pindah dst. dari popup scan langsung membuka sheet-nya.
+    $openSheet = $errors->any() ? old('type') : request('aksi');
     $shareText = "{$item->fullName()} ({$item->code}) — {$item->stock} {$item->unit} di {$item->location->name}";
     $close = '<button type="button" class="circle-btn" data-close aria-label="Tutup">'.\App\Support\Icon::svg('close', 18).'</button>';
     $auto = fn (string $type) => $openSheet === $type ? 'data-autoshow' : '';
