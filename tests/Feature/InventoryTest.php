@@ -361,4 +361,21 @@ class InventoryTest extends TestCase
             ->assertSeeInOrder(['Stok & mutasi', 'Rusak ringan', 'Mutasi kondisi', 'Kaki patah']);
         $this->get(route('movements.index'))->assertSee('Kondisi jadi Rusak ringan');
     }
+
+    public function test_item_detail_separates_stock_tab_from_master_data_tab(): void
+    {
+        $item = $this->item(['unit_price' => 5000, 'barcode' => '8991234567891']);
+        $this->actingAs($this->petugas);
+
+        $this->get(route('items.show', $item))->assertOk()
+            ->assertSeeInOrder(['id="tab-stok"', 'Stok sekarang', 'Nilai stok', 'Riwayat mutasi', 'id="tab-data"', 'Kode barang (SKU)', 'Harga / roll', 'Rp 5.000', '8991234567891'], false)
+            ->assertDontSee('Jejak lokasi'); // belum pernah pindah
+
+        $this->post(route('movements.store', $item), ['type' => 'pindah', 'to_location_id' => $this->igd->id])->assertRedirect();
+        $this->get(route('items.show', $item))->assertSee('Jejak lokasi')->assertSee('1 perpindahan');
+
+        // Form harian pendek: isian opsional dilipat, kecuali saat membuat varian.
+        $this->get(route('items.create'))->assertSee('Jumlah awal')->assertSee('<details class="more" >', false);
+        $this->get(route('items.create', ['dari' => $item->code]))->assertSee('<details class="more"  open >', false);
+    }
 }

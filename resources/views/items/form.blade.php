@@ -14,7 +14,7 @@
     @unless ($creating) @method('put') @endunless
 
     @unless ($creating)
-        <div class="banner info">@include('partials.icon', ['name' => 'mutasi', 'size' => 20])<span>Jumlah, ruangan & kondisi diubah lewat <b>Mutasi</b> supaya riwayatnya tercatat.</span></div>
+        <div class="banner info">@include('partials.icon', ['name' => 'mutasi', 'size' => 20])<span>Stok, ruangan & kondisi diubah lewat <b>Mutasi</b></span></div>
     @endunless
 
     @if ($variantOf)
@@ -49,25 +49,6 @@
         @error('name') <span class="error">{{ $message }}</span> @enderror
     </div>
 
-    <div class="grid-2">
-        <div class="field">
-            <label for="size">Ukuran <span class="opt">· opsional</span></label>
-            <input class="input" id="size" name="size" value="{{ old('size', $item->size) }}" placeholder="mis. M, 1 L" maxlength="40">
-        </div>
-        <div class="field">
-            <label for="brand_model">Merek <span class="opt">· opsional</span></label>
-            <input class="input" id="brand_model" name="brand_model" value="{{ old('brand_model', $item->brand_model) }}" placeholder="mis. GEA" maxlength="80">
-        </div>
-    </div>
-
-    <div class="field">
-        <label for="barcode">Barcode kemasan <span class="opt">· opsional</span></label>
-        <div class="row">
-            <input class="input grow code" id="barcode" name="barcode" value="{{ old('barcode', $item->barcode) }}" placeholder="Scan atau ketik angka di bungkus" maxlength="64" inputmode="numeric" style="font-size:16px">
-            <button type="button" class="circle-btn dark" style="width:54px;height:54px" data-open="sheet-barcode" aria-label="Scan barcode">@include('partials.icon', ['name' => 'scan', 'size' => 22])</button>
-        </div>
-    </div>
-
     <div class="field">
         <span class="lbl">Kategori</span>
         <div class="chips wrap">
@@ -91,7 +72,7 @@
         </div>
 
         <div class="field">
-            <label for="stock">Jumlah</label>
+            <label for="stock">Jumlah awal</label>
             @include('partials.stepper', ['name' => 'stock', 'value' => old('stock', $item->stock)])
             @error('stock') <span class="error">{{ $message }}</span> @enderror
         </div>
@@ -111,21 +92,50 @@
         @include('partials.stepper', ['name' => 'min_stock', 'value' => old('min_stock', $item->min_stock ?? 0), 'required' => false])
     </div>
 
-    <div class="grid-2">
-        <div class="field">
-            <label for="unit_price">Harga / satuan <span class="opt">· opsional</span></label>
-            <div class="money"><span>Rp</span><input class="input @error('unit_price') invalid @enderror" type="number" inputmode="numeric" min="0" step="1" id="unit_price" name="unit_price" value="{{ old('unit_price', $item->unit_price !== null ? (int) $item->unit_price : '') }}" placeholder="0"></div>
-        </div>
-        <div class="field" data-only-type="habis_pakai">
-            <label for="expires_at">Kedaluwarsa <span class="opt">· opsional</span></label>
-            <input class="input @error('expires_at') invalid @enderror" type="date" id="expires_at" name="expires_at" value="{{ old('expires_at', $item->expires_at?->toDateString()) }}">
-        </div>
-    </div>
-    @error('unit_price') <span class="error">{{ $message }}</span> @enderror
+    @php
+        $hasExtra = $variantOf || $errors->hasAny(['size', 'brand_model', 'barcode', 'unit_price', 'expires_at', 'notes'])
+            || collect(['size', 'brand_model', 'barcode', 'unit_price', 'expires_at', 'notes'])->contains(fn ($f) => filled(old($f, $item->{$f})));
+    @endphp
+    {{-- Isian opsional dilipat supaya form harian cukup: foto, jenis, nama, kategori, ruangan, jumlah. --}}
+    <details class="more" @if($hasExtra) open @endif>
+        <summary>@include('partials.icon', ['name' => 'plus', 'size' => 16]) Ukuran, merek, barcode, harga</summary>
+        <div class="stack" style="gap:18px;margin-top:14px">
+            <div class="grid-2">
+                <div class="field">
+                    <label for="size">Ukuran</label>
+                    <input class="input" id="size" name="size" value="{{ old('size', $item->size) }}" placeholder="mis. M, 1 L" maxlength="40" @if($variantOf) autofocus @endif>
+                </div>
+                <div class="field">
+                    <label for="brand_model">Merek</label>
+                    <input class="input" id="brand_model" name="brand_model" value="{{ old('brand_model', $item->brand_model) }}" placeholder="mis. GEA" maxlength="80">
+                </div>
+            </div>
 
-    <details class="more" @if(old('notes', $item->notes)) open @endif>
-        <summary>@include('partials.icon', ['name' => 'plus', 'size' => 16]) Catatan</summary>
-        <textarea class="input" name="notes" maxlength="1000" placeholder="No. seri, garansi…" style="margin-top:10px">{{ old('notes', $item->notes) }}</textarea>
+            <div class="field">
+                <label for="barcode">Barcode kemasan</label>
+                <div class="row">
+                    <input class="input grow code" id="barcode" name="barcode" value="{{ old('barcode', $item->barcode) }}" placeholder="Scan atau ketik angka di bungkus" maxlength="64" inputmode="numeric" style="font-size:16px">
+                    <button type="button" class="circle-btn dark" style="width:54px;height:54px" data-open="sheet-barcode" aria-label="Scan barcode">@include('partials.icon', ['name' => 'scan', 'size' => 22])</button>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label for="unit_price">Harga / satuan</label>
+                    <div class="money"><span>Rp</span><input class="input @error('unit_price') invalid @enderror" type="number" inputmode="numeric" min="0" step="1" id="unit_price" name="unit_price" value="{{ old('unit_price', $item->unit_price !== null ? (int) $item->unit_price : '') }}" placeholder="0"></div>
+                </div>
+                <div class="field" data-only-type="habis_pakai">
+                    <label for="expires_at">Kedaluwarsa</label>
+                    <input class="input @error('expires_at') invalid @enderror" type="date" id="expires_at" name="expires_at" value="{{ old('expires_at', $item->expires_at?->toDateString()) }}">
+                </div>
+            </div>
+            @error('unit_price') <span class="error">{{ $message }}</span> @enderror
+
+            <div class="field">
+                <label for="notes">Catatan</label>
+                <textarea class="input" id="notes" name="notes" maxlength="1000" placeholder="No. seri, garansi…">{{ old('notes', $item->notes) }}</textarea>
+            </div>
+        </div>
     </details>
 
     <dialog class="sheet" id="sheet-barcode" aria-label="Scan barcode" data-scan-into="barcode">

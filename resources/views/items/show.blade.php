@@ -20,14 +20,24 @@
     @if ($item->variantLabel()) <div class="muted">{{ $item->variantLabel() }}</div> @endif
     <div class="row wrap" style="gap:8px">
         <a href="{{ route('locations.show', $item->location) }}" class="where">@include('partials.icon', ['name' => 'pin', 'size' => 16]){{ $item->location->name }}</a>
-        <span class="pill plain">{{ $item->category->name }}</span>
-        <span class="pill plain">{{ $item->type === \App\Enums\ItemType::Aset ? 'Aset' : 'Habis pakai' }}</span>
     </div>
 </div>
 
-<section>
-    <div class="sec"><h2>Stok & mutasi</h2></div>
-{{-- Kondisi & pinjaman adalah hasil mutasi terakhir, bukan data master: tampil di bagian mutasi. --}}
+
+@php
+    $daysLeft = $item->daysLeft();
+    $moves = max(0, $journey->count() - 1);
+@endphp
+
+{{-- Dua tab seperti profil IG: transaksi harian vs data master. --}}
+<div class="tabs" role="tablist" data-tabs>
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-stok" data-tab="stok">@include('partials.icon', ['name' => 'mutasi', 'size' => 18]) Stok & mutasi</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-data" data-tab="data">@include('partials.icon', ['name' => 'box', 'size' => 18]) Data barang</button>
+</div>
+
+<div id="tab-stok" role="tabpanel" class="stack" style="gap:22px">
+<div>
+{{-- Kondisi & pinjaman adalah hasil mutasi terakhir, bukan data master. --}}
 @if ($item->condition->needsAttention())
     <div class="banner {{ $item->condition->tone() }}" style="margin-bottom:10px">
         @include('partials.icon', ['name' => 'wrench', 'size' => 20])
@@ -54,22 +64,18 @@
 <div class="card">
     <div class="qty-card">
         <div>
-            <div class="small muted">Jumlah</div>
+            <div class="small muted">Stok sekarang</div>
             <div style="margin-top:8px"><span class="num" style="font-size:64px">{{ number_format($item->stock, 0, ',', '.') }}</span><span class="unit">{{ $item->unit }}</span></div>
         </div>
         @if ($item->isConsumable() && $item->min_stock)
             <span class="pill {{ $item->isLow() ? 'warn' : 'ok' }}">min {{ $item->min_stock }}</span>
         @endif
     </div>
-    @php
-        $daysLeft = $item->daysLeft();
-    @endphp
     <div class="facts">
         @if ($item->isConsumable())
             <div><span>Perkiraan habis</span><b class="{{ $daysLeft !== null && $daysLeft <= 7 ? 'warn' : '' }}">{{ $daysLeft === null ? '—' : ($daysLeft === 0 ? 'Hari ini' : '±'.$daysLeft.' hari') }}</b></div>
             <div><span>Pemakaian</span><b>{{ $item->dailyUsage() > 0 ? rtrim(rtrim(number_format($item->dailyUsage(), 1, ',', '.'), '0'), ',').'/hari' : '—' }}</b></div>
         @endif
-        <div><span>Harga</span><b>{{ $item->unit_price !== null ? rupiah($item->unit_price) : '—' }}</b></div>
         <div><span>Nilai stok</span><b>{{ $item->stockValue() !== null ? rupiah($item->stockValue()) : '—' }}</b></div>
         @if ($item->expires_at)
             <div><span>Kedaluwarsa</span><b class="{{ $item->isExpired() ? 'bad' : ($item->expiresSoon() ? 'warn' : '') }}">{{ $item->expires_at->translatedFormat('j M Y') }}</b></div>
@@ -86,45 +92,24 @@
             <button data-open="sheet-pinjam"><span class="ic">@include('partials.icon', ['name' => 'loan'])</span>Pinjamkan</button>
         @endif
         <button data-open="sheet-kondisi"><span class="ic">@include('partials.icon', ['name' => 'wrench'])</span>Kondisi</button>
-        <button data-open="sheet-koreksi"><span class="ic">@include('partials.icon', ['name' => 'adjust'])</span>Koreksi jumlah</button>
+        <button data-open="sheet-koreksi"><span class="ic">@include('partials.icon', ['name' => 'adjust'])</span>Koreksi</button>
     </div>
 </div>
-</section>
+</div>
 
-<section>
-    <div class="sec"><h2>Data barang</h2></div>
-    <div class="card">
-        <div class="label-card">
-            {!! str_replace('<svg ', '<svg class="qr" ', \App\Support\Qr::svg(route('items.show', $item), 224)) !!}
-            <div class="stack" style="gap:8px">
-                <div>
-                    <div class="tiny muted">Kode barang (SKU)</div>
-                    <div class="code">{{ $item->code }}</div>
-                    @if ($item->barcode) <div class="tiny muted" style="margin-top:4px">Barcode <span class="code" style="font-size:12px;color:var(--ink)">{{ $item->barcode }}</span></div> @endif
-                </div>
-                <a href="{{ route('labels.show', $item) }}" class="btn sm dark">@include('partials.icon', ['name' => 'printer', 'size' => 16]) Cetak label</a>
-            </div>
-        </div>
-        <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-            <a href="{{ route('items.edit', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'edit'])</span>Ubah data</a>
-            <a href="{{ route('items.create', ['dari' => $item->code]) }}"><span class="ic">@include('partials.icon', ['name' => 'layers'])</span>Varian</a>
-            <a href="{{ route('items.stock-card', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'check-list'])</span>Kartu stok</a>
-            <a href="https://wa.me/?text={{ rawurlencode($shareText.' '.route('items.show', $item)) }}" target="_blank" rel="noopener" data-share="{{ $shareText }}" data-share-title="{{ $item->code }}" data-share-url="{{ route('items.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'share'])</span>Bagikan</a>
+<section id="riwayat">
+    <div class="sec"><h2>Riwayat mutasi</h2><span class="row" style="gap:14px"><a href="{{ route('items.stock-card', $item) }}">Kartu stok</a><a href="{{ route('movements.index', ['barang' => $item->code]) }}">Semua</a></span></div>
+    <div class="card" style="padding:6px 16px">
+        <div class="feed">
+            @foreach ($movements as $m) @include('partials.movement-row') @endforeach
         </div>
     </div>
 </section>
 
-@if ($variants->isNotEmpty())
+{{-- Jejak lokasi hanya berarti kalau barangnya pernah berpindah. --}}
+@if ($moves > 0)
 <section>
-    <div class="sec"><h2>Varian lain</h2><a href="{{ route('items.create', ['dari' => $item->code]) }}">Tambah</a></div>
-    <div class="card flush list">
-        @foreach ($variants as $v) @include('partials.item-li', ['item' => $v, 'sub' => collect([$v->variantLabel(), $v->location->name])->filter()->implode(' · ')]) @endforeach
-    </div>
-</section>
-@endif
-
-<section>
-    <div class="sec"><h2>Jejak lokasi</h2><span>{{ max(0, $journey->count() - 1) }} perpindahan</span></div>
+    <div class="sec"><h2>Jejak lokasi</h2><span>{{ $moves }} perpindahan</span></div>
     <div class="card">
         <div class="track">
             @foreach ($journey->reverse()->values() as $i => $j)
@@ -143,18 +128,50 @@
         </div>
     </div>
 </section>
+@endif
+</div>
 
-<section id="riwayat">
-    <div class="sec"><h2>Riwayat mutasi</h2><a href="{{ route('movements.index', ['barang' => $item->code]) }}">Semua</a></div>
-    <div class="card" style="padding:6px 16px">
-        <div class="feed">
-            @foreach ($movements as $m) @include('partials.movement-row') @endforeach
+<div id="tab-data" role="tabpanel" class="stack" style="gap:22px" hidden>
+<div class="card">
+    <div class="label-card">
+        {!! str_replace('<svg ', '<svg class="qr" ', \App\Support\Qr::svg(route('items.show', $item), 224)) !!}
+        <div class="stack" style="gap:8px">
+            <div>
+                <div class="tiny muted">Kode barang (SKU)</div>
+                <div class="code">{{ $item->code }}</div>
+            </div>
+            <a href="{{ route('labels.show', $item) }}" class="btn sm dark">@include('partials.icon', ['name' => 'printer', 'size' => 16]) Cetak label</a>
         </div>
     </div>
-</section>
+    <dl class="facts" style="margin-top:14px">
+        <div><dt>Jenis</dt><dd>{{ $item->isConsumable() ? 'Habis pakai' : 'Aset' }}</dd></div>
+        <div><dt>Kategori</dt><dd>{{ $item->category->name }}</dd></div>
+        <div><dt>Satuan</dt><dd>{{ $item->unit }}</dd></div>
+        <div><dt>Harga / {{ $item->unit }}</dt><dd>{{ $item->unit_price !== null ? rupiah($item->unit_price) : '—' }}</dd></div>
+        @if ($item->isConsumable())
+            <div><dt>Batas minimum</dt><dd>{{ $item->min_stock ?: '—' }}</dd></div>
+        @endif
+        <div><dt>Barcode</dt><dd class="code" style="font-size:13px">{{ $item->barcode ?: '—' }}</dd></div>
+        <div><dt>Didaftarkan</dt><dd>{{ $item->created_at->translatedFormat('j M Y') }}{{ $item->creator ? ' · '.$item->creator->firstName() : '' }}</dd></div>
+    </dl>
+    @if ($item->notes)
+        <p class="small" style="white-space:pre-line;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">{{ $item->notes }}</p>
+    @endif
+    <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <a href="{{ route('items.edit', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'edit'])</span>Ubah data</a>
+        <a href="{{ route('items.create', ['dari' => $item->code]) }}"><span class="ic">@include('partials.icon', ['name' => 'layers'])</span>Varian</a>
+        <a href="{{ route('labels.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'printer'])</span>Label</a>
+        <a href="https://wa.me/?text={{ rawurlencode($shareText.' '.route('items.show', $item)) }}" target="_blank" rel="noopener" data-share="{{ $shareText }}" data-share-title="{{ $item->code }}" data-share-url="{{ route('items.show', $item) }}"><span class="ic">@include('partials.icon', ['name' => 'share'])</span>Bagikan</a>
+    </div>
+</div>
 
-@if ($item->notes)
-    <div class="card"><div class="small muted" style="margin-bottom:4px">Catatan</div><p style="white-space:pre-line">{{ $item->notes }}</p></div>
+@if ($variants->isNotEmpty())
+<section>
+    <div class="sec"><h2>Varian lain</h2><a href="{{ route('items.create', ['dari' => $item->code]) }}">Tambah</a></div>
+    <div class="card flush list">
+        @foreach ($variants as $v) @include('partials.item-li', ['item' => $v, 'sub' => collect([$v->variantLabel(), $v->location->name])->filter()->implode(' · ')]) @endforeach
+    </div>
+</section>
 @endif
 
 @can('admin')
@@ -163,6 +180,8 @@
         <button class="btn ghost block">@include('partials.icon', ['name' => 'trash', 'size' => 18]) Hapus barang</button>
     </form>
 @endcan
+</div>
+
 
 {{-- ================= Bottom sheets ================= --}}
 @foreach (['masuk' => 'Barang masuk', 'keluar' => 'Barang keluar'] as $type => $heading)

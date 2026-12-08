@@ -289,6 +289,22 @@
     sync();
   });
 
+  /* ---------- Tab detail barang (posisi tab diingat lewat #data) ---------- */
+  $$('[data-tabs]').forEach((bar) => {
+    const tabs = $$('[data-tab]', bar);
+    const show = (name, remember) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', on);
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (remember) history.replaceState(null, '', name === tabs[0].dataset.tab ? location.pathname + location.search : '#' + name);
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab, true)));
+    const fromHash = location.hash.slice(1);
+    if (tabs.some((t) => t.dataset.tab === fromHash)) show(fromHash, false);
+  });
+
   /* ---------- Bottom sheet pakai <dialog> bawaan browser ---------- */
   document.addEventListener('click', (e) => {
     const opener = e.target.closest('[data-open]');
