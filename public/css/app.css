@@ -71,7 +71,7 @@ h1, h2, h3, p { margin: 0; }
 .bottom-nav a, .bottom-nav label { display: grid; justify-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; text-align: center; line-height: 1.1; }
 .bottom-nav a[aria-current="page"] { color: var(--ink); }
 .bottom-nav a:not(.fab)[aria-current="page"] .ico { background: var(--sunken); border-radius: 999px; box-sizing: content-box; padding: 3px 14px; margin: -3px 0; }
-.side-brand { display: none; }
+.bottom-nav .side-brand { display: none; }
 .bottom-nav .fab .dot {
   width: 50px; height: 50px; border-radius: 18px; display: grid; place-items: center;
   background: var(--ink); color: #fff; transition: transform .15s ease; margin-top: -22px;
@@ -498,7 +498,7 @@ dialog.sheet[open] { animation: sheet-up .22s cubic-bezier(.2, .9, .3, 1); }
   .sticky-submit { margin: 0 -24px; padding: 12px 24px; }
   dialog.sheet .sheet-handle { display: none; }
   .toast { bottom: 28px; }
-  .side-brand { display: flex !important; align-items: center; gap: 10px; padding: 4px 6px 22px; grid-auto-flow: unset !important; }
+  .bottom-nav .side-brand { display: flex !important; align-items: center; gap: 10px; padding: 4px 6px 22px; grid-auto-flow: unset !important; }
   .side-brand b { display: block; font-size: 16px; letter-spacing: -.01em; }
   .side-brand small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; }
 }
