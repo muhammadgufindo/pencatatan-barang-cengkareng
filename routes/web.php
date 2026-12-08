@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/qr/{item}.svg', [LabelController::class, 'qr'])->name('labels.qr');
     Route::get('/foto/{path}', PhotoController::class)->where('path', '[A-Za-z0-9/_.-]+')->name('photo');
 
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifikasi/stream', [NotificationController::class, 'stream'])->name('notifications.stream');
 
     Route::get('/scan', [ScanController::class, 'show'])->name('scan');

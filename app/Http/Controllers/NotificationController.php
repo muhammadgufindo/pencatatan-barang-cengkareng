@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Movement;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,6 +20,36 @@ class NotificationController extends Controller
     private const WINDOW_SECONDS = 25;
 
     private const POLL_SECONDS = 2;
+
+    /** Riwayat notifikasi yang disimpan di lonceng. */
+    private const KEEP_DAYS = 30;
+
+    /** Halaman lonceng: notifikasi 30 hari terakhir, lalu tandai semuanya sudah dibaca. */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $alerts = self::alertQuery()
+            ->where('movements.created_at', '>=', now()->subDays(self::KEEP_DAYS))
+            ->orderByDesc('movements.id')
+            ->limit(50)
+            ->get(self::COLUMNS)
+            ->map(fn ($m) => self::toAlert($m));
+
+        $seen = (int) $user->notifications_seen_id;
+        if ($alerts->isNotEmpty() && $alerts->first()['id'] > $seen) {
+            $user->forceFill(['notifications_seen_id' => $alerts->first()['id']])->save();
+        }
+
+        return view('notifications.index', ['alerts' => $alerts, 'seen' => $seen]);
+    }
+
+    public static function unreadCount(User $user): int
+    {
+        return self::alertQuery()
+            ->where('movements.id', '>', (int) $user->notifications_seen_id)
+            ->where('movements.created_at', '>=', now()->subDays(self::KEEP_DAYS))
+            ->count();
+    }
 
     public function stream(Request $request): StreamedResponse
     {
@@ -57,32 +89,47 @@ class NotificationController extends Controller
     /**
      * Mutasi setelah $lastId yang membuat stok habis atau baru saja menyentuh batas minimum.
      *
-     * @return list<array{id:int,title:?string,body:string,tone:string,url:string}>
+     * @return list<array{id:int,title:string,body:string,tone:string,url:string,at:string}>
      */
     public static function alertsAfter(int $lastId): array
+    {
+        return self::alertQuery()
+            ->where('movements.id', '>', $lastId)
+            ->orderBy('movements.id')
+            ->limit(20)
+            ->get(self::COLUMNS)
+            ->map(fn ($m) => self::toAlert($m))
+            ->all();
+    }
+
+    private const COLUMNS = ['movements.id', 'movements.stock_after', 'movements.created_at', 'items.name', 'items.size', 'items.code', 'items.unit', 'items.min_stock', 'users.name as user_name'];
+
+    /** Mutasi keluar yang membuat stok habis, atau baru saja melewati batas minimum. */
+    private static function alertQuery(): Builder
     {
         return Movement::query()
             ->join('items', 'items.id', '=', 'movements.item_id')
             ->leftJoin('users', 'users.id', '=', 'movements.user_id')
-            ->where('movements.id', '>', $lastId)
             ->where('movements.qty_change', '<', 0)
             ->where(fn ($q) => $q->where('movements.stock_after', 0)->orWhere(fn ($w) => $w
                 ->where('items.type', 'habis_pakai')
                 ->whereColumn('movements.stock_after', '<=', 'items.min_stock')
                 // hanya saat melewati batas, bukan setiap pengambilan di bawah batas
-                ->whereRaw('movements.stock_after - movements.qty_change > items.min_stock')))
-            ->orderBy('movements.id')
-            ->limit(20)
-            ->get(['movements.id', 'movements.stock_after', 'items.name', 'items.size', 'items.code', 'items.unit', 'items.min_stock', 'users.name as user_name'])
-            ->map(fn ($m) => [
-                'id' => (int) $m->id,
-                'title' => $m->stock_after == 0 ? 'Stok habis' : 'Stok menipis',
-                'body' => trim($m->name.' '.$m->size).' · '.($m->stock_after == 0 ? 'sisa 0' : "sisa {$m->stock_after} {$m->unit} (min {$m->min_stock})")
-                    .($m->user_name ? ' · oleh '.strtok($m->user_name, ' ') : ''),
-                'tone' => $m->stock_after == 0 ? 'bad' : 'warn',
-                'url' => route('items.show', $m->code),
-            ])
-            ->all();
+                ->whereRaw('movements.stock_after - movements.qty_change > items.min_stock')));
+    }
+
+    /** @return array{id:int,title:string,body:string,tone:string,url:string,at:string} */
+    private static function toAlert(Movement $m): array
+    {
+        return [
+            'id' => (int) $m->id,
+            'title' => $m->stock_after == 0 ? 'Stok habis' : 'Stok menipis',
+            'body' => trim($m->name.' '.$m->size).' · '.($m->stock_after == 0 ? 'sisa 0' : "sisa {$m->stock_after} {$m->unit} (min {$m->min_stock})")
+                .($m->user_name ? ' · oleh '.strtok($m->user_name, ' ') : ''),
+            'tone' => $m->stock_after == 0 ? 'bad' : 'warn',
+            'url' => route('items.show', $m->code),
+            'at' => $m->created_at->toIso8601String(),
+        ];
     }
 
     private function flush(): void

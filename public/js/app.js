@@ -741,7 +741,15 @@
   if (document.body.dataset.notify && 'EventSource' in window) {
     const url = `${document.body.dataset.notify}?since=${document.body.dataset.notifySince}`;
     const source = new EventSource(url);
-    source.addEventListener('stok', (e) => notify(JSON.parse(e.data)));
+    source.addEventListener('stok', (e) => {
+      notify(JSON.parse(e.data));
+      // Angka di lonceng ikut bertambah tanpa reload.
+      $$('[data-unread]').forEach((b) => {
+        const n = (parseInt(b.textContent, 10) || 0) + 1;
+        b.textContent = n > 9 ? '9+' : n;
+        b.hidden = false;
+      });
+    });
     window.addEventListener('pagehide', () => source.close());
   }
 

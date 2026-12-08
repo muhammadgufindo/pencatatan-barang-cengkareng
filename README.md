@@ -73,6 +73,7 @@ Di halaman masuk ada tombol **"Coba sebagai …"**, jadi tidak perlu mengetik, d
 **Lain-lain**
 - **PWA**: bisa *Tambahkan ke layar utama*, terbuka seperti aplikasi.
 - **Scan** (tombol tengah navigasi, aksi harian paling sering): kamera langsung menyala (BarcodeDetector, cadangan ZXing), bisa juga "Foto label" atau ketik kode. Begitu kode terbaca muncul popup barang: pilih **Keluar/Masuk**, atur jumlah, Simpan, lalu kamera menyala lagi untuk barang berikutnya. Pindah, pinjam, kondisi, dan detail ada di popup yang sama.
+- **Lonceng notifikasi** di Beranda: stok habis atau menipis langsung muncul (SSE) dengan bunyi, angka di lonceng bertambah tanpa reload, dan riwayat 30 hari tersimpan di halaman Notifikasi (status dibaca per petugas).
 - Foto disimpan di disk **privat** dan hanya bisa dibuka setelah login (data aset rumah sakit tidak terbuka untuk umum). Tidak perlu `storage:link`.
 - Seluruh antarmuka berbahasa Indonesia, termasuk pesan validasi.
 

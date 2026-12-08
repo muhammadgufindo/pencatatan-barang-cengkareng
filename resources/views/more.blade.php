@@ -14,6 +14,7 @@
 
 <nav class="card flush list menu">
     @foreach ([
+        ['notifications.index', 'bell', 'Notifikasi'],
         ['locations.index', 'door', 'Ruangan & cek ruangan'],
         ['shopping', 'cart', 'Daftar belanja'],
         ['reports.index', 'chart', 'Laporan'],
@@ -50,15 +51,6 @@
         </form>
         </details>
     @endcan
-</section>
-
-<section>
-    <div class="sec"><h2>Notifikasi</h2></div>
-    <div class="card stack">
-        <p class="small muted">Bunyi + pesan saat stok barang habis atau menyentuh batas minimum, dari mutasi siapa pun.</p>
-        <button type="button" class="btn dark block" id="notify-enable">@include('partials.icon', ['name' => 'alert', 'size' => 18]) Aktifkan & tes bunyi</button>
-        <p class="tiny muted center" id="notify-status"></p>
-    </div>
 </section>
 
 @if (config('app.demo'))

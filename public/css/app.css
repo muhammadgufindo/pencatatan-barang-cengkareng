@@ -147,6 +147,13 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- Beranda ---------- */
 .hello { display: flex; align-items: center; gap: 12px; padding: 18px 2px 4px; }
 .hello .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+.hello .bell { position: relative; }
+.badge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.badge[hidden] { display: none; }
+.note-row.unread { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.note-row.unread .t::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.note-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.note-ic.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
 .hello h1 { font-size: 24px; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; }
 .stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .stat { display: grid; gap: 14px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); }

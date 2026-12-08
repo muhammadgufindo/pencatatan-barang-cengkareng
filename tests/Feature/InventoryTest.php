@@ -378,4 +378,21 @@ class InventoryTest extends TestCase
         $this->get(route('items.create'))->assertSee('Jumlah awal')->assertSee('<details class="more" >', false);
         $this->get(route('items.create', ['dari' => $item->code]))->assertSee('<details class="more"  open >', false);
     }
+
+    public function test_bell_counts_unread_stock_alerts_and_page_marks_them_read(): void
+    {
+        $item = $this->item(['stock' => 5, 'min_stock' => 4]);
+        $this->actingAs($this->petugas)->get(route('dashboard'))->assertOk()->assertDontSee('belum dibaca');
+
+        $this->actingAs($this->admin)->post(route('movements.store', $item), ['type' => 'keluar', 'qty' => 2])->assertRedirect(); // menipis
+        $this->post(route('movements.store', $item), ['type' => 'keluar', 'qty' => 3])->assertRedirect(); // habis
+
+        $this->actingAs($this->petugas)->get(route('dashboard'))->assertSee('2 belum dibaca');
+        $this->get(route('notifications.index'))->assertOk()
+            ->assertSeeInOrder(['Stok habis', 'Tisu gulung · sisa 0', 'Stok menipis', 'sisa 3 roll (min 4)']);
+        $this->get(route('dashboard'))->assertDontSee('belum dibaca');
+
+        // Dibaca per orang: admin masih punya 2 notifikasi baru.
+        $this->actingAs($this->admin)->get(route('dashboard'))->assertSee('2 belum dibaca');
+    }
 }

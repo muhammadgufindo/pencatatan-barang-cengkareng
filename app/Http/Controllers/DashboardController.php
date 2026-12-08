@@ -60,6 +60,7 @@ class DashboardController extends Controller
             ->with('item.category')->get();
 
         return view('dashboard', [
+            'unread' => NotificationController::unreadCount($request->user()),
             'week' => $week,
             'topWeek' => $topWeek,
             'today' => [

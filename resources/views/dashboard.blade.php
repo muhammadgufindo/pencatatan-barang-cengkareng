@@ -3,11 +3,15 @@
 @section('content')
 <div class="hello">
     <span class="avatar">@include('partials.icon', ['name' => 'user', 'size' => 20])</span>
-    <div class="grow">
-        <div class="small muted">{{ now()->translatedFormat('l, j F') }}</div>
-        <h1>Halo, {{ auth()->user()->firstName() }}</h1>
+    <div class="grow" style="min-width:0">
+        <div class="small muted ellipsis">{{ now()->translatedFormat('l, j F') }}</div>
+        <h1 class="ellipsis">Halo, {{ auth()->user()->firstName() }}</h1>
     </div>
-    <label for="quick-cam" class="btn sm dark" style="cursor:pointer">@include('partials.icon', ['name' => 'camera', 'size' => 16]) Barang baru</label>
+    <a href="{{ route('notifications.index') }}" class="circle-btn bell" aria-label="Notifikasi{{ $unread ? ', '.$unread.' belum dibaca' : '' }}">
+        @include('partials.icon', ['name' => 'bell', 'size' => 20])
+        <span class="badge" data-unread @unless($unread) hidden @endunless>{{ $unread > 9 ? '9+' : $unread }}</span>
+    </a>
+    <label for="quick-cam" class="circle-btn dark" style="cursor:pointer" aria-label="Barang baru" title="Barang baru">@include('partials.icon', ['name' => 'camera', 'size' => 20])</label>
 </div>
 
 <div class="stats">

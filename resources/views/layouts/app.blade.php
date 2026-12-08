@@ -49,7 +49,7 @@
                 </a>
             </li>
             <li><a href="{{ route('movements.index') }}" @if(str_starts_with($here, 'movements.')) aria-current="page" @endif>@include('partials.icon', ['name' => 'mutasi'])Mutasi</a></li>
-            <li><a href="{{ route('more') }}" @if(in_array($here, ['more', 'reports.index', 'shopping', 'users.index', 'locations.index', 'locations.show', 'opname.create'])) aria-current="page" @endif>@include('partials.icon', ['name' => 'grid'])Lainnya</a></li>
+            <li><a href="{{ route('more') }}" @if(in_array($here, ['more', 'notifications.index', 'reports.index', 'shopping', 'users.index', 'locations.index', 'locations.show', 'opname.create'])) aria-current="page" @endif>@include('partials.icon', ['name' => 'grid'])Lainnya</a></li>
         </ul>
     </nav>
     {{-- Tombol "Barang baru" di mana pun cukup <label for="quick-cam">: satu tap langsung kamera belakang HP --}}
